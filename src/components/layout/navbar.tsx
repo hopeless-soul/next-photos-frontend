@@ -1,0 +1,112 @@
+// src/components/layout/Navbar.tsx
+'use client';
+import {
+    AppBar, Toolbar, Typography, Button, Box,
+    Avatar, Menu, MenuItem, Divider, IconButton, ListItemIcon,
+} from '@mui/material';
+import {
+    PersonOutlined,
+    AdminPanelSettingsOutlined,
+    SettingsOutlined,
+    LogoutOutlined,
+} from '@mui/icons-material';
+import { useState } from 'react';
+import NextLink from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/auth.store';
+
+export default function Navbar() {
+    const { user, isLoggedIn, clearAuth } = useAuthStore();
+    const router = useRouter();
+    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const close = () => setAnchorEl(null);
+
+    const handleLogout = () => {
+        clearAuth();
+        close();
+        router.push('/');
+    };
+
+    return (
+        <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Toolbar sx={{ justifyContent: 'space-between' }}>
+
+                <Typography
+                    variant="h6"
+                    component={NextLink}
+                    href="/"
+                    fontWeight={700}
+                    sx={{ textDecoration: 'none', color: 'text.primary' }}
+                >
+                    Photos
+                </Typography>
+
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {isLoggedIn() ? (
+                        <>
+                            <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} size="small">
+                                <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>
+                                    {user?.username?.[0].toUpperCase()}
+                                </Avatar>
+                            </IconButton>
+
+                            <Menu
+                                anchorEl={anchorEl}
+                                open={Boolean(anchorEl)}
+                                onClose={close}
+                                transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+                                anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                                slotProps={{ paper: { sx: { minWidth: 220 } } }}
+                            >
+                                {/* User info header */}
+                                <MenuItem disabled sx={{ opacity: '1 !important' }}>
+                                    <Box>
+                                        <Typography variant="body2" fontWeight={600}>{user?.username}</Typography>
+                                        <Typography variant="caption" color="text.secondary">{user?.email}</Typography>
+                                    </Box>
+                                </MenuItem>
+
+                                <Divider />
+
+                                <MenuItem component={NextLink} href="/profile" onClick={close}>
+                                    <ListItemIcon><PersonOutlined fontSize="small" /></ListItemIcon>
+                                    Profile
+                                </MenuItem>
+
+                                {user?.roles?.includes('admin') && (
+                                    <MenuItem component={NextLink} href="/admin" onClick={close}>
+                                        <ListItemIcon><AdminPanelSettingsOutlined fontSize="small" /></ListItemIcon>
+                                        Admin
+                                    </MenuItem>
+                                )}
+
+                                <Divider />
+
+                                <MenuItem component={NextLink} href="/settings" onClick={close}>
+                                    <ListItemIcon><SettingsOutlined fontSize="small" /></ListItemIcon>
+                                    Settings
+                                </MenuItem>
+
+                                <Divider />
+
+                                <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
+                                    <ListItemIcon><LogoutOutlined fontSize="small" sx={{ color: 'error.main' }} /></ListItemIcon>
+                                    Logout
+                                </MenuItem>
+                            </Menu>
+                        </>
+                    ) : (
+                        <>
+                            <Button component={NextLink} href="/login" variant="text" color="inherit" size="small">
+                                Sign in
+                            </Button>
+                            <Button component={NextLink} href="/register" variant="outlined" color="inherit" size="small">
+                                Register
+                            </Button>
+                        </>
+                    )}
+                </Box>
+            </Toolbar>
+        </AppBar>
+    );
+}
