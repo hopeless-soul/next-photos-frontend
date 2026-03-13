@@ -1,19 +1,18 @@
 'use client';
-
-import { createTheme, CssBaseline, ThemeProvider } from "@mui/material";
-import React from "react";
+import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
+import MuiRegistry from './MuiRegistry';
 
 const theme = createTheme({
-    palette: {
-        mode: "dark",
-    },
+    palette: { mode: 'dark' },
 });
 
 export default function MuiProvider({ children }: { children: React.ReactNode }) {
     return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            {children}
-        </ThemeProvider>
+        <MuiRegistry>
+            <ThemeProvider theme={theme}>
+                <CssBaseline />
+                {children}
+            </ThemeProvider>
+        </MuiRegistry>
     );
 }

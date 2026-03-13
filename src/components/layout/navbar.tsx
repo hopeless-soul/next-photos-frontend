@@ -1,43 +1,56 @@
-// src/components/layout/Navbar.tsx
+// src/components/layout/navbar.tsx
 'use client';
 import {
     AppBar, Toolbar, Typography, Button, Box,
     Avatar, Menu, MenuItem, Divider, IconButton, ListItemIcon,
 } from '@mui/material';
 import {
-    PersonOutlined,
-    AdminPanelSettingsOutlined,
-    SettingsOutlined,
-    LogoutOutlined,
+    PersonOutlined, AdminPanelSettingsOutlined,
+    SettingsOutlined, LogoutOutlined,
 } from '@mui/icons-material';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth.store';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function Navbar() {
+    const [mounted, setMounted] = useState(false);
     const { user, isLoggedIn, clearAuth } = useAuthStore();
     const router = useRouter();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const close = () => setAnchorEl(null);
 
+    useEffect(() => { setMounted(true); }, []);
+
+    const qc = useQueryClient();
+
     const handleLogout = () => {
         clearAuth();
+        qc.clear();
         close();
         router.push('/');
     };
 
+    
+
+    const logoOnly = (
+        <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Toolbar sx={{ justifyContent: 'space-between' }}>
+                <Typography variant="h6" component={NextLink} href="/" fontWeight={700} sx={{ textDecoration: 'none', color: 'text.primary' }}>
+                    Photos
+                </Typography>
+            </Toolbar>
+        </AppBar>
+    );
+
+    // ✅ render identical HTML on server and first client render
+    if (!mounted) return logoOnly;
+
     return (
         <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
             <Toolbar sx={{ justifyContent: 'space-between' }}>
-
-                <Typography
-                    variant="h6"
-                    component={NextLink}
-                    href="/"
-                    fontWeight={700}
-                    sx={{ textDecoration: 'none', color: 'text.primary' }}
-                >
+                <Typography variant="h6" component={NextLink} href="/" fontWeight={700} sx={{ textDecoration: 'none', color: 'text.primary' }}>
                     Photos
                 </Typography>
 
@@ -58,37 +71,29 @@ export default function Navbar() {
                                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
                                 slotProps={{ paper: { sx: { minWidth: 220 } } }}
                             >
-                                {/* User info header */}
                                 <MenuItem disabled sx={{ opacity: '1 !important' }}>
                                     <Box>
                                         <Typography variant="body2" fontWeight={600}>{user?.username}</Typography>
                                         <Typography variant="caption" color="text.secondary">{user?.email}</Typography>
                                     </Box>
                                 </MenuItem>
-
                                 <Divider />
-
                                 <MenuItem component={NextLink} href="/profile" onClick={close}>
                                     <ListItemIcon><PersonOutlined fontSize="small" /></ListItemIcon>
                                     Profile
                                 </MenuItem>
-
                                 {user?.roles?.includes('admin') && (
                                     <MenuItem component={NextLink} href="/admin" onClick={close}>
                                         <ListItemIcon><AdminPanelSettingsOutlined fontSize="small" /></ListItemIcon>
                                         Admin
                                     </MenuItem>
                                 )}
-
                                 <Divider />
-
                                 <MenuItem component={NextLink} href="/settings" onClick={close}>
                                     <ListItemIcon><SettingsOutlined fontSize="small" /></ListItemIcon>
                                     Settings
                                 </MenuItem>
-
                                 <Divider />
-
                                 <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
                                     <ListItemIcon><LogoutOutlined fontSize="small" sx={{ color: 'error.main' }} /></ListItemIcon>
                                     Logout
