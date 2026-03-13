@@ -23,4 +23,5 @@ export const photosApi = {
     update: (id: number, data: any) => api.patch<Photo>(`/photos/${id}`, data).then(r => r.data),
     remove: (id: number) => api.delete(`/photos/${id}`),
     getFeed: () => api.get<Photo[]>('/photos/feed').then(r => r.data),
+    getPublic: () => api.get<Photo[]>('/photos/public').then(r => r.data),
 };

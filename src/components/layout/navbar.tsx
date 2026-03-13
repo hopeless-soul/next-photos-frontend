@@ -32,8 +32,6 @@ export default function Navbar() {
         router.push('/');
     };
 
-    
-
     const logoOnly = (
         <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
             <Toolbar sx={{ justifyContent: 'space-between' }}>
@@ -44,13 +42,15 @@ export default function Navbar() {
         </AppBar>
     );
 
-    // ✅ render identical HTML on server and first client render
     if (!mounted) return logoOnly;
+
+    // ✅ only computed after mount — client only
+    const logoHref = isLoggedIn() ? '/feed' : '/';
 
     return (
         <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
             <Toolbar sx={{ justifyContent: 'space-between' }}>
-                <Typography variant="h6" component={NextLink} href="/" fontWeight={700} sx={{ textDecoration: 'none', color: 'text.primary' }}>
+                <Typography variant="h6" component={NextLink} href={logoHref} fontWeight={700} sx={{ textDecoration: 'none', color: 'text.primary' }}>
                     Photos
                 </Typography>
 

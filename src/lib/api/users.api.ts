@@ -1,0 +1,25 @@
+import { api } from './axios';
+
+export interface User {
+    id: number;
+    email: string;
+    username: string;
+    roles: string[];
+    isActive: boolean;
+    createdAt: string;
+}
+
+export interface QueryUserParams {
+    id?: number;
+    email?: string;
+    username?: string;
+    from?: string;
+    to?: string;
+}
+
+export const usersApi = {
+    getAll: (params?: QueryUserParams) => api.get<User[]>('/users', { params }).then(r => r.data),
+    update: (id: number, data: any) => api.patch<User>(`/users/${id}`, data).then(r => r.data),
+    remove: (id: number) => api.delete(`/users/${id}`),
+    restore: (id: number) => api.patch<User>(`/users/${id}/restore`).then(r => r.data),
+};
