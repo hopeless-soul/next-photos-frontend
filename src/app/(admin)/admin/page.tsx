@@ -3,7 +3,7 @@ import { Box, Typography, Stack, Paper } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { usersApi } from '@/lib/api/users.api';
 import { photosApi } from '@/lib/api/photos.api';
-import { BarChart } from '@mui/x-charts/BarChart';
+import { LineChart } from '@mui/x-charts';
 
 function StatCard({ label, value }: { label: string; value: number }) {
     return (
@@ -54,7 +54,7 @@ export default function AdminDashboard() {
                     color="text.secondary" textTransform="uppercase" letterSpacing={0.5}>
                     Posts over last 10 days
                 </Typography>
-                <BarChart
+                <LineChart
                     height={280}
                     series={[{ data: chartCounts, label: 'Posts', color: '#1976d2' }]}
                     xAxis={[{
@@ -66,7 +66,7 @@ export default function AdminDashboard() {
                         tickMinStep: 1,
                     }]}
                     margin={{ left: 40, right: 20, top: 20, bottom: 30 }}
-                    slotProps={{ legend: { hidden: true } }}
+                    slots={{ legend: () => null }}
                 />
             </Paper>
         </Box>
