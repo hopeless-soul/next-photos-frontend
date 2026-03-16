@@ -242,6 +242,7 @@ export default function SettingsPage() {
                                     type="password"
                                     size="small"
                                     fullWidth
+                                    slotProps={{ inputLabel: { shrink: true } }}
                                     error={!!passwordErrors.password}
                                     helperText={passwordErrors.password?.message as string}
                                     {...regPassword('password', {
@@ -253,6 +254,7 @@ export default function SettingsPage() {
                                     label="Confirm new password"
                                     type="password"
                                     size="small"
+                                    slotProps={{ inputLabel: { shrink: true } }}
                                     fullWidth
                                     error={!!passwordErrors.confirmPassword}
                                     helperText={passwordErrors.confirmPassword?.message as string}
