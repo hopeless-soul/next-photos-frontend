@@ -453,6 +453,7 @@ export default function ProfilePage() {
                                 variant="outlined" color="inherit" size="small"
                                 startIcon={<EditOutlined fontSize="small" />}
                                 disableElevation
+                                href='/profile/settings'
                                 sx={{ textTransform: 'none', borderRadius: 2 }}
                             >
                                 Edit profile
