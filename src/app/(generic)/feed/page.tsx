@@ -52,7 +52,7 @@ function PostCard({ photo }: { photo: Photo }) {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Link
                         component={NextLink}
-                        href={`/u/${photo.author?.username}`}
+                        href={`/profile/u/${photo.author?.username}`}
                         underline="hover"
                         color="inherit"
                     >
