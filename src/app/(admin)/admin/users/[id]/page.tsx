@@ -136,12 +136,10 @@ export default function AdminUserEditPage() {
                                 : <VisibilityOutlined fontSize="small" />}
                         </IconButton>
                     </Tooltip>
-                    <Tooltip title="Edit (coming soon)">
-                        <span>
-                            <IconButton size="small" disabled>
-                                <EditOutlined fontSize="small" />
-                            </IconButton>
-                        </span>
+                    <Tooltip title="Edit">
+                        <IconButton size="small" onClick={() => router.push(`/admin/photos/${p.row.id}`)}>
+                            <EditOutlined fontSize="small" />
+                        </IconButton>
                     </Tooltip>
                     <Tooltip title="Delete">
                         <IconButton
@@ -227,7 +225,7 @@ export default function AdminUserEditPage() {
                                     label="bio"
                                     size="small"
                                     fullWidth
-                                    // {...register('bio')}
+                                // {...register('bio')}
                                 />
                             </Grid>
                             <Grid size={{ xs: 12, sm: 6 }}>

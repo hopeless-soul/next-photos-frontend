@@ -7,6 +7,7 @@ export interface Photo {
     url: string;
     isPublished: boolean;
     createdAt: string;
+    updatedAt: string;
     author?: {
         id: number;
         username: string;

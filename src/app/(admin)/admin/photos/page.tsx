@@ -1,6 +1,6 @@
 'use client';
 import { Box, Typography, Stack, IconButton, Chip, Tooltip } from '@mui/material';
-import { DeleteOutlined, VisibilityOutlined, VisibilityOffOutlined } from '@mui/icons-material';
+import { DeleteOutlined, VisibilityOutlined, VisibilityOffOutlined, EditOutlined } from '@mui/icons-material';
 import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { photosApi } from '@/lib/api/photos.api';
 import { FilterBar } from '@/components/admin/FilterBar';
 import { PhotoPreview } from '@/components/admin/PhotoPreview';
 import { format } from 'date-fns';
+import { useRouter } from 'next/dist/client/components/navigation';
 
 const filterFields = [
     { key: 'id', label: 'ID', type: 'number' },
@@ -21,6 +22,8 @@ export default function AdminPhotosPage() {
     const [params, setParams] = useState({});
     const [previewPhoto, setPreviewPhoto] = useState<any | null>(null);
     const qc = useQueryClient();
+
+    const router = useRouter();
 
     const { data: photos = [] } = useQuery({
         queryKey: ['photos', 'admin', params],
@@ -69,6 +72,11 @@ export default function AdminPhotosPage() {
                         <Tooltip title="Preview">
                             <IconButton size="small" onClick={() => setPreviewPhoto(p.row)}>
                                 <VisibilityOutlined fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Edit">
+                            <IconButton size="small" onClick={() => router.push(`/admin/photos/${p.row.id}`)}>
+                                <EditOutlined fontSize="small" />
                             </IconButton>
                         </Tooltip>
                         <Tooltip title={p.row.isPublished ? 'Unpublish' : 'Publish'}>
