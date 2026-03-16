@@ -1,6 +1,7 @@
 "use client";
-
-import { Box, Typography, Button } from "@mui/material";
+// Fixed: Converted to client component to use useTheme hook
+// Issue: Function-based sx props like sx={(theme) => {...)} cannot be serialized during prerendering
+import { Box, Typography, Button, useTheme } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
 export default function GlobalError({
@@ -10,11 +11,13 @@ export default function GlobalError({
     error: Error;
     reset: () => void;
 }) {
+    // Use theme hook instead of accessing theme via sx function parameter
+    const theme = useTheme();
     console.error(error);
 
     return (
         <Box
-            sx={(theme) => ({
+            sx={{
                 minHeight: "100vh",
                 display: "flex",
                 alignItems: "center",
@@ -22,11 +25,11 @@ export default function GlobalError({
                 position: "relative",
                 textAlign: "center",
                 background: theme.palette.background.default,
-            })}
+            }}
         >
             {/* gradient mask */}
             <Box
-                sx={(theme) => ({
+                sx={{
                     position: "absolute",
                     inset: 0,
                     pointerEvents: "none",
@@ -37,7 +40,7 @@ export default function GlobalError({
                 ${alpha(theme.palette.background.default, 0)} 65%,
                 ${alpha(theme.palette.background.default, 0.9)} 100%
             )`,
-                })}
+                }}
             />
 
             <Box sx={{ zIndex: 1 }}>
