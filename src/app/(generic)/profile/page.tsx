@@ -4,14 +4,14 @@ import {
     IconButton, Tooltip, Divider, Grid,
     Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Switch, FormControlLabel,
-    Stack,
+    Stack, Alert,
 } from '@mui/material';
 import {
     EditOutlined, AddPhotoAlternateOutlined,
     GridViewOutlined, ArchiveOutlined, CloseOutlined,
 } from '@mui/icons-material';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
 import { usePublishedPhotos, useArchivedPhotos, useCreatePhoto } from '@/hooks/usePhotos';
@@ -95,7 +95,6 @@ function PostDetailDialog({
                 </DialogContent>
 
                 <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'space-between' }}>
-                    {/* Destructive actions — left side */}
                     <Box sx={{ display: 'flex', gap: 1 }}>
                         <Tooltip title="Move to archive">
                             <IconButton
@@ -113,8 +112,6 @@ function PostDetailDialog({
                             </IconButton>
                         </Tooltip>
                     </Box>
-
-                    {/* Edit — right side */}
                     <Button
                         variant="outlined" color="inherit" size="small"
                         startIcon={<EditOutlined fontSize="small" />}
@@ -126,7 +123,6 @@ function PostDetailDialog({
                 </DialogActions>
             </Dialog>
 
-            {/* Confirm archive */}
             <ConfirmDialog
                 open={confirmArchive}
                 title="Move to archive?"
@@ -135,8 +131,6 @@ function PostDetailDialog({
                 onConfirm={() => moveToArchive(photo.id, { onSuccess: onClose })}
                 onClose={() => setConfirmArchive(false)}
             />
-
-            {/* Confirm delete */}
             <ConfirmDialog
                 open={confirmDelete}
                 title="Delete post?"
@@ -148,8 +142,6 @@ function PostDetailDialog({
         </>
     );
 }
-
-
 
 function PhotoGrid({ photos, onPhotoClick }: { photos: any[]; onPhotoClick: (photo: any) => void }) {
     if (!photos.length) return <EmptyState label="There's no post, yet!" />;
@@ -179,35 +171,109 @@ function PhotoGrid({ photos, onPhotoClick }: { photos: any[]; onPhotoClick: (pho
 
 function CreatePostDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { mutate: createPhoto, isPending } = useCreatePhoto();
-    const { register, handleSubmit, reset } = useForm();
+    const [serverError, setServerError] = useState<string | null>(null);
+
+    const { register, handleSubmit, reset, control, formState: { errors } } = useForm({
+        defaultValues: {
+            title: '',
+            description: '',
+            url: '',
+            isPublished: true,
+        },
+    });
 
     const onSubmit = (data: any) => {
-        createPhoto(data, {
-            onSuccess: () => { reset(); onClose(); },
-        });
+        setServerError(null);
+        createPhoto(
+            { ...data, isPublished: Boolean(data.isPublished) },
+            {
+                onSuccess: () => { reset(); onClose(); },
+                onError: (error: any) => {
+                    const msg = error?.response?.data?.message;
+                    setServerError(
+                        Array.isArray(msg)
+                            ? msg.join(' · ')
+                            : (msg ?? 'Something went wrong. Please try again.')
+                    );
+                },
+            }
+        );
     };
 
+    // clear error when dialog is closed
+    const handleClose = () => { setServerError(null); reset(); onClose(); };
+
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+        <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
             <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 New post
-                <IconButton size="small" onClick={onClose}><CloseOutlined fontSize="small" /></IconButton>
+                <IconButton size="small" onClick={handleClose}><CloseOutlined fontSize="small" /></IconButton>
             </DialogTitle>
             <DialogContent>
                 <Box component="form" id="create-photo-form" onSubmit={handleSubmit(onSubmit)}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-                        <TextField label="Title" size="small" fullWidth {...register('title')} />
-                        <TextField label="Description" size="small" fullWidth multiline rows={3} {...register('description')} />
-                        <TextField label="Photo URL" size="small" fullWidth {...register('url')} />
-                        <FormControlLabel
-                            control={<Switch defaultChecked {...register('isPublished')} />}
-                            label="Publish immediately"
+                    <Stack spacing={2} sx={{ pt: 1 }}>
+                        {serverError && (
+                            <Alert severity="error" onClose={() => setServerError(null)}>
+                                {serverError}
+                            </Alert>
+                        )}
+                        <TextField
+                            label="Title"
+                            size="small"
+                            fullWidth
+                            error={!!errors.title}
+                            helperText={errors.title?.message as string}
+                            {...register('title', {
+                                required: 'Title is required',
+                                maxLength: { value: 500, message: 'Title must be under 500 characters' },
+                            })}
                         />
-                    </Box>
+                        <TextField
+                            label="Description"
+                            size="small"
+                            fullWidth
+                            multiline
+                            rows={3}
+                            error={!!errors.description}
+                            helperText={errors.description?.message as string}
+                            {...register('description', {
+                                required: 'Description is required',
+                            })}
+                        />
+                        <TextField
+                            label="Photo URL"
+                            size="small"
+                            fullWidth
+                            error={!!errors.url}
+                            helperText={errors.url?.message as string}
+                            {...register('url', {
+                                required: 'Photo URL is required',
+                                pattern: {
+                                    value: /^https?:\/\/.+/,
+                                    message: 'Must be a valid URL starting with http:// or https://',
+                                },
+                            })}
+                        />
+                        <Controller
+                            name="isPublished"
+                            control={control}
+                            render={({ field }) => (
+                                <FormControlLabel
+                                    control={
+                                        <Switch
+                                            checked={field.value}
+                                            onChange={e => field.onChange(e.target.checked)}
+                                        />
+                                    }
+                                    label="Publish immediately"
+                                />
+                            )}
+                        />
+                    </Stack>
                 </Box>
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={onClose} color="inherit" size="small">Cancel</Button>
+                <Button onClick={handleClose} color="inherit" size="small">Cancel</Button>
                 <Button
                     type="submit"
                     form="create-photo-form"
@@ -230,19 +296,41 @@ function EditPostDialog({
     onClose: () => void;
 }) {
     const { mutate: updatePhoto, isPending } = useUpdatePhoto();
-    const { register, handleSubmit, reset } = useForm({
-        defaultValues: { title: photo?.title, description: photo?.description, isPublished: photo?.isPublished },
+    const [serverError, setServerError] = useState<string | null>(null);
+
+    const { register, handleSubmit, reset, control, formState: { errors } } = useForm({
+        defaultValues: {
+            title: photo?.title,
+            description: photo?.description,
+            isPublished: photo?.isPublished,
+        },
     });
 
-    // reset form when photo changes
     useEffect(() => {
-        if (photo) reset({ title: photo.title, description: photo.description, isPublished: photo.isPublished });
+        if (photo) {
+            reset({ title: photo.title, description: photo.description, isPublished: photo.isPublished });
+            setServerError(null);
+        }
     }, [photo, reset]);
 
     if (!photo) return null;
 
     const onSubmit = (data: any) => {
-        updatePhoto({ id: photo.id, data }, { onSuccess: onClose });
+        setServerError(null);
+        updatePhoto(
+            { id: photo.id, data: { ...data, isPublished: Boolean(data.isPublished) } },
+            {
+                onSuccess: onClose,
+                onError: (error: any) => {
+                    const msg = error?.response?.data?.message;
+                    setServerError(
+                        Array.isArray(msg)
+                            ? msg.join(' · ')
+                            : (msg ?? 'Something went wrong. Please try again.')
+                    );
+                },
+            }
+        );
     };
 
     return (
@@ -254,18 +342,62 @@ function EditPostDialog({
             <DialogContent>
                 <Box component="form" id="edit-photo-form" onSubmit={handleSubmit(onSubmit)}>
                     <Stack spacing={2} sx={{ pt: 1 }}>
-                        <TextField label="Title" size="small" fullWidth {...register('title')} />
-                        <TextField label="Description" size="small" fullWidth multiline rows={3} {...register('description')} />
-                        <FormControlLabel
-                            control={<Switch {...register('isPublished')} defaultChecked={photo.isPublished} />}
-                            label="Published"
+                        {serverError && (
+                            <Alert severity="error" onClose={() => setServerError(null)}>
+                                {serverError}
+                            </Alert>
+                        )}
+                        <TextField
+                            label="Title"
+                            size="small"
+                            fullWidth
+                            error={!!errors.title}
+                            helperText={errors.title?.message as string}
+                            {...register('title', {
+                                required: 'Title is required',
+                                maxLength: { value: 500, message: 'Title must be under 500 characters' },
+                            })}
+                        />
+                        <TextField
+                            label="Description"
+                            size="small"
+                            fullWidth
+                            multiline
+                            rows={3}
+                            error={!!errors.description}
+                            helperText={errors.description?.message as string}
+                            {...register('description', {
+                                required: 'Description is required',
+                            })}
+                        />
+                        <Controller
+                            name="isPublished"
+                            control={control}
+                            render={({ field }) => (
+                                <FormControlLabel
+                                    control={
+                                        <Switch
+                                            checked={field.value}
+                                            onChange={e => field.onChange(e.target.checked)}
+                                        />
+                                    }
+                                    label="Published"
+                                />
+                            )}
                         />
                     </Stack>
                 </Box>
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2 }}>
                 <Button onClick={onClose} color="inherit" size="small">Cancel</Button>
-                <Button type="submit" form="edit-photo-form" variant="contained" size="small" disableElevation loading={isPending}>
+                <Button
+                    type="submit"
+                    form="edit-photo-form"
+                    variant="contained"
+                    size="small"
+                    disableElevation
+                    loading={isPending}
+                >
                     Save
                 </Button>
             </DialogActions>
@@ -273,14 +405,12 @@ function EditPostDialog({
     );
 }
 
-
 export default function ProfilePage() {
-    const [mounted, setMounted] = useState(false);  // ✅ hooks first
+    const [mounted, setMounted] = useState(false);
     const [tab, setTab] = useState(0);
     const [createOpen, setCreateOpen] = useState(false);
     const [selectedPhoto, setSelectedPhoto] = useState<any | null>(null);
     const [editPhoto, setEditPhoto] = useState<any | null>(null);
-
 
     const { user } = useAuthStore();
     const { data: posts = [] } = usePublishedPhotos();
@@ -288,16 +418,13 @@ export default function ProfilePage() {
 
     useEffect(() => { setMounted(true); }, []);
 
-    if (!mounted) return null;  // ✅ early return AFTER all hooks
-
+    if (!mounted) return null;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
 
             <Box sx={{ maxWidth: 740, mx: 'auto', width: '100%', px: 2, pt: 6, pb: 4 }}>
-
-                {/* ── Top block ── */}
                 <Box sx={{ display: 'flex', gap: 5, alignItems: 'flex-start', mb: 4 }}>
                     <Avatar sx={{ width: 96, height: 96, bgcolor: 'primary.main', fontSize: 36, fontWeight: 700, flexShrink: 0 }}>
                         {user?.username?.[0].toUpperCase()}
@@ -322,11 +449,22 @@ export default function ProfilePage() {
                         </Typography>
 
                         <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Button variant="outlined" color="inherit" size="small" startIcon={<EditOutlined fontSize="small" />} disableElevation sx={{ textTransform: 'none', borderRadius: 2 }}>
+                            <Button
+                                variant="outlined" color="inherit" size="small"
+                                startIcon={<EditOutlined fontSize="small" />}
+                                disableElevation
+                                sx={{ textTransform: 'none', borderRadius: 2 }}
+                            >
                                 Edit profile
                             </Button>
                             <Tooltip title="Create post">
-                                <Button variant="outlined" color="inherit" size="small" startIcon={<AddPhotoAlternateOutlined fontSize="small" />} disableElevation sx={{ textTransform: 'none', borderRadius: 2 }} onClick={() => setCreateOpen(true)}>
+                                <Button
+                                    variant="outlined" color="inherit" size="small"
+                                    startIcon={<AddPhotoAlternateOutlined fontSize="small" />}
+                                    disableElevation
+                                    sx={{ textTransform: 'none', borderRadius: 2 }}
+                                    onClick={() => setCreateOpen(true)}
+                                >
                                     New post
                                 </Button>
                             </Tooltip>
@@ -347,11 +485,10 @@ export default function ProfilePage() {
 
             <CreatePostDialog open={createOpen} onClose={() => setCreateOpen(false)} />
 
-            {/* ── Post detail popup ── */}
             <PostDetailDialog
                 photo={selectedPhoto}
                 onClose={() => setSelectedPhoto(null)}
-                onEdit={(photo) => setEditPhoto(photo)}   // hook up edit dialog here when ready
+                onEdit={(photo) => setEditPhoto(photo)}
             />
 
             <EditPostDialog
