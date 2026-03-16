@@ -149,7 +149,7 @@ export default function AdminPhotoEditPage() {
                         sx={{
                             width: '100%',
                             maxHeight: 360,
-                            objectFit: 'cover',
+                            objectFit: 'contain',
                             borderRadius: 1,
                             display: 'block',
                             bgcolor: 'action.hover',
