@@ -49,24 +49,65 @@ export default function AdminDashboard() {
             </Stack>
 
             {/* ── chart ── */}
-            <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-                <Typography variant="subtitle2" fontWeight={700} mb={2}
-                    color="text.secondary" textTransform="uppercase" letterSpacing={0.5}>
-                    Posts over last 10 days
-                </Typography>
+            <Paper
+                variant="outlined"
+                sx={{ p: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 3 }}>
+                    <Typography variant="h5" fontWeight={700}>
+                        {chartCounts.reduce((a, b) => a + b, 0)}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                        posts in the last 10 days
+                    </Typography>
+                </Box>
                 <LineChart
-                    height={280}
-                    series={[{ data: chartCounts, label: 'Posts', color: '#1976d2' }]}
+                    height={220}
+                    series={[{
+                        data: chartCounts,
+                        label: 'Posts',
+                        color: '#1976d2',
+                        area: true,
+                        showMark: false,
+                        curve: 'catmullRom',
+                    }]}
                     xAxis={[{
                         data: chartDates,
                         scaleType: 'band',
-                        tickLabelStyle: { fontSize: 12 },
+                        tickLabelStyle: {
+                            fontSize: 11,
+                            fill: '#9e9e9e',
+                        },
+                        disableLine: true,
+                        disableTicks: true,
                     }]}
                     yAxis={[{
                         tickMinStep: 1,
+                        tickLabelStyle: {
+                            fontSize: 11,
+                            fill: '#9e9e9e',
+                        },
+                        disableLine: true,
+                        disableTicks: true,
                     }]}
-                    margin={{ left: 40, right: 20, top: 20, bottom: 30 }}
+                    margin={{ left: 30, right: 10, top: 10, bottom: 24 }}
                     slots={{ legend: () => null }}
+                    sx={{
+                        '& .MuiAreaElement-root': {
+                            fillOpacity: 0.08,
+                        },
+                        '& .MuiLineElement-root': {
+                            strokeWidth: 2,
+                        },
+                        '& .MuiChartsAxis-root .MuiChartsAxis-line': {
+                            display: 'none',
+                        },
+                        '& .MuiChartsGrid-line': {
+                            stroke: '#f0f0f0',
+                            strokeDasharray: '4 4',
+                        },
+                    }}
+                    grid={{ horizontal: true }}
                 />
             </Paper>
         </Box>
