@@ -76,11 +76,11 @@ export default function AdminUserEditPage() {
     const [profileSuccess, setProfileSuccess] = useState(false);
 
     const { register, handleSubmit, reset, formState: { errors, isDirty } } = useForm({
-        defaultValues: { username: '', email: '', name: '', password: '' },
+        defaultValues: { username: '', email: '', password: '' },
     });
 
     useEffect(() => {
-        if (user) reset({ username: user.username, email: user.email, name: (user as any).name ?? '', password: '' });
+        if (user) reset({ username: user.username, email: user.email, password: '' });
     }, [user, reset]);
 
     const onProfileSubmit = (data: any) => {
@@ -224,10 +224,10 @@ export default function AdminUserEditPage() {
                             </Grid>
                             <Grid size={{ xs: 12, sm: 6 }}>
                                 <TextField
-                                    label="Name"
+                                    label="bio"
                                     size="small"
                                     fullWidth
-                                    {...register('name')}
+                                    // {...register('bio')}
                                 />
                             </Grid>
                             <Grid size={{ xs: 12, sm: 6 }}>
