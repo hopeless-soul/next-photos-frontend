@@ -23,4 +23,6 @@ export const usersApi = {
     remove: (id: number) => api.delete(`/users/${id}`),
     restore: (id: number) => api.patch<User>(`/users/${id}/restore`).then(r => r.data),
     getPublicProfile: (username: string) => api.get<User>(`/users/public/${username}`).then(r => r.data),
+    getMe: () => api.get<User>('/users/me').then(r => r.data),
+    updateMe: (data: any) => api.patch<User>('/users/me', data).then(r => r.data),
 };
