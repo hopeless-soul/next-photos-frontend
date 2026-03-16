@@ -48,7 +48,10 @@ export default function AdminUsersPage() {
         {
             field: 'username', headerName: 'Username', flex: 1,
             renderCell: (p: GridRenderCellParams) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box
+                    component="a"
+                    href={`/profile/u/${p.value}`}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Avatar sx={{ width: 24, height: 24, fontSize: 11, bgcolor: 'primary.main' }}>
                         {p.value?.[0]?.toUpperCase()}
                     </Avatar>
