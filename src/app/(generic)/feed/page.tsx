@@ -14,6 +14,8 @@ import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
 import { useQuery } from '@tanstack/react-query';
 import { photosApi, Photo } from '@/lib/api/photos.api';
+import NextLink from 'next/link';
+import { Link } from '@mui/material';
 
 function useFeedPhotos() {
     return useQuery({
@@ -48,9 +50,16 @@ function PostCard({ photo }: { photo: Photo }) {
             {/* Header */}
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: 14, fontWeight: 700 }}>
-                        {photo.author?.username?.[0].toUpperCase()}
-                    </Avatar>
+                    <Link
+                        component={NextLink}
+                        href={`/u/${photo.author?.username}`}
+                        underline="hover"
+                        color="inherit"
+                    >
+                        <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: 14, fontWeight: 700 }}>
+                            {photo.author?.username?.[0].toUpperCase()}
+                        </Avatar>
+                    </Link>
                     <Box>
                         <Typography variant="body2" fontWeight={600} lineHeight={1.2}>
                             {photo.author?.username ?? 'Unknown'}

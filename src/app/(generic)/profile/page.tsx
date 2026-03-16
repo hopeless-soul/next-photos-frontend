@@ -1,4 +1,3 @@
-// src/app/(generic)/profile/page.tsx
 'use client';
 import {
     Box, Typography, Avatar, Button, Tabs, Tab,
