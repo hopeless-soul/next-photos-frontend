@@ -6,22 +6,20 @@ import {
 } from '@mui/material';
 import {
     ArrowBackOutlined, DeleteOutlined,
-    VisibilityOutlined, VisibilityOffOutlined, EditOutlined,
+    VisibilityOutlined, VisibilityOffOutlined,
+    EditOutlined, PreviewOutlined,
 } from '@mui/icons-material';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { usersApi } from '@/lib/api/users.api';
 import { photosApi } from '@/lib/api/photos.api';
 import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { format } from 'date-fns';
 import { useEffect, useState } from 'react';
 import { PhotoPreview } from '@/components/admin/PhotoPreview';
-import { PreviewOutlined } from '@mui/icons-material';
 
 export const dynamic = 'force-dynamic';
-
-// ── helpers ──────────────────────────────────────────────────────────────────
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -34,8 +32,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     );
 }
 
-// ── page ─────────────────────────────────────────────────────────────────────
-
 export default function AdminUserEditPage() {
     const { id } = useParams<{ id: string }>();
     const userId = Number(id);
@@ -43,7 +39,6 @@ export default function AdminUserEditPage() {
     const qc = useQueryClient();
 
     const [previewPhoto, setPreviewPhoto] = useState<any | null>(null);
-
 
     // ── data ──────────────────────────────────────────────────────────────────
 
@@ -84,15 +79,13 @@ export default function AdminUserEditPage() {
         defaultValues: { username: '', email: '', name: '', password: '' },
     });
 
-
     useEffect(() => {
-        if (user) reset({ username: user.username, email: user.email, name: (user as any).name ?? '' });
+        if (user) reset({ username: user.username, email: user.email, name: (user as any).name ?? '', password: '' });
     }, [user, reset]);
 
     const onProfileSubmit = (data: any) => {
         setProfileError(null);
         setProfileSuccess(false);
-        // strip empty password so backend ignores it
         if (!data.password) delete data.password;
         updateUser.mutate(data, {
             onSuccess: () => setProfileSuccess(true),
@@ -123,44 +116,43 @@ export default function AdminUserEditPage() {
             renderCell: (p: GridRenderCellParams) => format(new Date(p.value), 'MMM d, yyyy'),
         },
         {
-            field: 'actions', headerName: 'Actions', width: 120, sortable: false,
+            field: 'actions', headerName: 'Actions', width: 150, sortable: false,
+            align: 'center',
+            headerAlign: 'center',
             renderCell: (p: GridRenderCellParams) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
-                    <Stack direction="row">
-                        <Tooltip title="Preview">
-                            <IconButton size="small" onClick={() => setPreviewPhoto(p.row)}>
-                                <PreviewOutlined fontSize="small" />
+                <Stack direction="row" alignItems="center" justifyContent="center" sx={{ height: '100%' }}>
+                    <Tooltip title="Preview">
+                        <IconButton size="small" onClick={() => setPreviewPhoto(p.row)}>
+                            <PreviewOutlined fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title={p.row.isPublished ? 'Unpublish' : 'Publish'}>
+                        <IconButton
+                            size="small"
+                            onClick={() => updatePhoto.mutate({ id: p.row.id, data: { isPublished: !p.row.isPublished } })}
+                        >
+                            {p.row.isPublished
+                                ? <VisibilityOffOutlined fontSize="small" />
+                                : <VisibilityOutlined fontSize="small" />}
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Edit (coming soon)">
+                        <span>
+                            <IconButton size="small" disabled>
+                                <EditOutlined fontSize="small" />
                             </IconButton>
-                        </Tooltip>
-                        <Tooltip title={p.row.isPublished ? 'Unpublish' : 'Publish'}>
-                            <IconButton
-                                size="small"
-                                onClick={() => updatePhoto.mutate({ id: p.row.id, data: { isPublished: !p.row.isPublished } })}
-                            >
-                                {p.row.isPublished
-                                    ? <VisibilityOffOutlined fontSize="small" />
-                                    : <VisibilityOutlined fontSize="small" />}
-                            </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Edit (coming soon)">
-                            {/* no-op for now */}
-                            <span>
-                                <IconButton size="small" disabled>
-                                    <EditOutlined fontSize="small" />
-                                </IconButton>
-                            </span>
-                        </Tooltip>
-                        <Tooltip title="Delete">
-                            <IconButton
-                                size="small"
-                                color="error"
-                                onClick={() => deletePhoto.mutate(p.row.id)}
-                            >
-                                <DeleteOutlined fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                    </Stack>
-                </Box>
+                        </span>
+                    </Tooltip>
+                    <Tooltip title="Delete">
+                        <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => deletePhoto.mutate(p.row.id)}
+                        >
+                            <DeleteOutlined fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
             ),
         },
     ];
@@ -245,8 +237,8 @@ export default function AdminUserEditPage() {
                                     size="small"
                                     fullWidth
                                     placeholder="Leave blank to keep current"
-                                    helperText={errors.password?.message as string}
                                     error={!!errors.password}
+                                    helperText={errors.password?.message as string}
                                     {...register('password', {
                                         minLength: { value: 6, message: 'Password must be at least 6 characters' },
                                     })}
@@ -292,11 +284,21 @@ export default function AdminUserEditPage() {
                         pageSizeOptions={[5, 10, 25]}
                         initialState={{ pagination: { paginationModel: { pageSize: 5 } } }}
                         disableRowSelectionOnClick
-                        sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
+                        sx={{
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            borderRadius: 2,
+                            '& .MuiDataGrid-cell': {
+                                display: 'flex',
+                                alignItems: 'center',
+                            },
+                        }}
                     />
                 </Section>
 
             </Stack>
+
+            <PhotoPreview photo={previewPhoto} onClose={() => setPreviewPhoto(null)} />
         </Box>
     );
 }
