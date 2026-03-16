@@ -7,6 +7,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '@/lib/api/users.api';
 import { FilterBar } from '@/components/admin/FilterBar';
 import { format } from 'date-fns';
+import { EditOutlined } from '@mui/icons-material';
+import { useRouter } from 'next/navigation';
 
 const filterFields = [
     { key: 'id', label: 'ID', type: 'number' },
@@ -27,6 +29,8 @@ const filterFields = [
 export default function AdminUsersPage() {
     const [params, setParams] = useState({});
     const qc = useQueryClient();
+
+    const router = useRouter();
 
     const { data: users = [] } = useQuery({
         queryKey: ['users', params],
@@ -51,7 +55,13 @@ export default function AdminUsersPage() {
                 <Box
                     component="a"
                     href={`/profile/u/${p.value}`}
-                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
+                        textDecoration: "none",
+                        color: "inherit"
+                    }}>
                     <Avatar sx={{ width: 24, height: 24, fontSize: 11, bgcolor: 'primary.main' }}>
                         {p.value?.[0]?.toUpperCase()}
                     </Avatar>
@@ -96,6 +106,11 @@ export default function AdminUsersPage() {
                     }}
                 >
                     <Stack direction="row">
+                        <Tooltip title="Edit">
+                            <IconButton size="small" onClick={() => router.push(`/admin/users/${p.row.id}`)}>
+                                <EditOutlined fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
                         <Tooltip title={p.row.isActive ? 'Deactivate' : 'Activate'}>
                             <IconButton size="small" onClick={() => updateUser.mutate({ id: p.row.id, data: { isActive: !p.row.isActive } })}>
                                 {p.row.isActive ? <VisibilityOffOutlined fontSize="small" /> : <VisibilityOutlined fontSize="small" />}
