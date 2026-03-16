@@ -16,6 +16,8 @@ import { photosApi } from '@/lib/api/photos.api';
 import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { format } from 'date-fns';
 import { useEffect, useState } from 'react';
+import { PhotoPreview } from '@/components/admin/PhotoPreview';
+import { PreviewOutlined } from '@mui/icons-material';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +41,9 @@ export default function AdminUserEditPage() {
     const userId = Number(id);
     const router = useRouter();
     const qc = useQueryClient();
+
+    const [previewPhoto, setPreviewPhoto] = useState<any | null>(null);
+
 
     // ── data ──────────────────────────────────────────────────────────────────
 
@@ -122,6 +127,11 @@ export default function AdminUserEditPage() {
             renderCell: (p: GridRenderCellParams) => (
                 <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
                     <Stack direction="row">
+                        <Tooltip title="Preview">
+                            <IconButton size="small" onClick={() => setPreviewPhoto(p.row)}>
+                                <PreviewOutlined fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
                         <Tooltip title={p.row.isPublished ? 'Unpublish' : 'Publish'}>
                             <IconButton
                                 size="small"
