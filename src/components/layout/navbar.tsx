@@ -7,6 +7,7 @@ import {
 import {
     PersonOutlined, AdminPanelSettingsOutlined,
     SettingsOutlined, LogoutOutlined,
+    SecurityOutlined,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import NextLink from 'next/link';
@@ -92,6 +93,10 @@ export default function Navbar() {
                                 <MenuItem component={NextLink} href="/settings" onClick={close}>
                                     <ListItemIcon><SettingsOutlined fontSize="small" /></ListItemIcon>
                                     Settings
+                                </MenuItem>
+                                <MenuItem component={NextLink} href="/privacy" onClick={close}>
+                                    <ListItemIcon><SecurityOutlined fontSize="small" /></ListItemIcon>
+                                    Privacy
                                 </MenuItem>
                                 <Divider />
                                 <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
