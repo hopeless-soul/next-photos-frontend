@@ -22,6 +22,8 @@ export default function PrivacyPolicy() {
         }
     ];
 
+    const contactEmail = 'r3al.hum4n@gmail.com';
+
     return (
         <Box
             sx={{
@@ -77,7 +79,7 @@ export default function PrivacyPolicy() {
                     ))}
 
                     <Typography variant="caption" color="text.disabled">
-                        Contact: [Your Email or GitHub Link]
+                        Contact: [{contactEmail}]
                     </Typography>
                 </Box>
             </Box>
