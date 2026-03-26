@@ -200,6 +200,7 @@ export default function SettingsPage() {
                                 </Avatar>
 
                                 <TextField
+                                    value=" "
                                     label="Avatar URL"
                                     size="small"
                                     fullWidth
@@ -215,10 +216,10 @@ export default function SettingsPage() {
                                                 !v ||
                                                 /^https?:\/\/.+/.test(v) ||
                                                 'Must be a valid URL starting with http:// or https://',
-                                            isImage: (v) =>
-                                                !v ||
-                                                IMAGE_EXT_RE.test(v) ||
-                                                'URL must end with an image extension (.jpg, .png, .webp, .gif, .avif, etc.)',
+                                            // isImage: (v) =>
+                                            //     !v ||
+                                            //     IMAGE_EXT_RE.test(v) ||
+                                            //     'URL must end with an image extension (.jpg, .png, .webp, .gif, .avif, etc.)',
                                         },
                                     })}
                                 />
