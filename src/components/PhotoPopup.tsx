@@ -14,7 +14,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { useAuthStore } from '@/store/auth.store';
-import { Photo } from '@/lib/api/photos.api';
+import { Photo, photosApi } from '@/lib/api/photos.api';
 import { likesApi } from '@/lib/api/likes.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { commentsApi } from '@/lib/api/comments.api';
@@ -44,15 +44,44 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     const [commentBody, setCommentBody] = useState('');
     const commentsEndRef = useRef<HTMLDivElement>(null);
 
-    // Sync local state from the photo prop whenever the selected photo changes
+    // Tracks which photo id we've already synced from the API, so re-fetches
+    // triggered by mutation invalidations don't clobber in-flight optimistic state.
+    const apiSyncedRef = useRef<number | null>(null);
+
+    // Fetch authoritative hasLiked / isSaved for the opened photo.
+    // Different query sources (feed, bookmarks, profile posts) don't always include
+    // these fields, so we always pull a fresh single-photo record to be certain.
+    const { data: freshPhoto } = useQuery({
+        queryKey: ['photo', photo?.id],
+        queryFn: () => photosApi.getOne(photo!.id),
+        enabled: !!photo,
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+    });
+
+    // Reset to prop values immediately when a different photo is opened
+    // (prop acts as a fast placeholder until the API responds).
     useEffect(() => {
         if (photo) {
+            apiSyncedRef.current = null;
             setLiked(photo.hasLiked ?? false);
             setLikeCount(photo.likeCount ?? 0);
             setSaved(photo.isSaved ?? false);
             setCommentBody('');
         }
     }, [photo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Override with authoritative API data — only once per popup open.
+    // apiSyncedRef prevents this from running again when mutations later
+    // invalidate and re-fetch the same ['photo', id] query.
+    useEffect(() => {
+        if (freshPhoto && apiSyncedRef.current !== freshPhoto.id) {
+            apiSyncedRef.current = freshPhoto.id;
+            setLiked(freshPhoto.hasLiked ?? false);
+            setLikeCount(freshPhoto.likeCount ?? 0);
+            setSaved(freshPhoto.isSaved ?? false);
+        }
+    }, [freshPhoto]);
 
     const { data: comments = [], isLoading: loadingComments } = useQuery({
         queryKey: ['comments', photo?.id],
@@ -77,6 +106,9 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
             setLikeCount(prev => ctx!.wasLiked ? prev + 1 : prev - 1);
         },
         onSuccess: () => {
+            // Refresh the single-photo cache so the next popup open gets correct hasLiked.
+            // apiSyncedRef prevents this re-fetch from overriding the current optimistic state.
+            qc.invalidateQueries({ queryKey: ['photo', photo!.id] });
             qc.invalidateQueries({ queryKey: ['photos', 'feed'] });
             qc.invalidateQueries({ queryKey: ['public-photos'] });
         },
@@ -91,6 +123,9 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
         },
         onError: (_, __, ctx) => { setSaved(ctx!.wasSaved); },
         onSuccess: () => {
+            // Refresh the single-photo cache so the next popup open gets correct isSaved.
+            // apiSyncedRef prevents this re-fetch from overriding the current optimistic state.
+            qc.invalidateQueries({ queryKey: ['photo', photo!.id] });
             qc.invalidateQueries({ queryKey: ['bookmarks'] });
             qc.invalidateQueries({ queryKey: ['photos', 'feed'] });
         },

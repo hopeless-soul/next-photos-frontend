@@ -10,7 +10,7 @@ import {
     MoreHorizOutlined,
 } from '@mui/icons-material';
 import { useEffect, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useAuthStore } from '@/store/auth.store';
@@ -50,6 +50,7 @@ function PostSkeleton() {
 }
 
 function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (photo: Photo) => void }) {
+    const qc = useQueryClient();
     const [liked, setLiked] = useState(photo.hasLiked ?? false);
     const [likeCount, setLikeCount] = useState(photo.likeCount ?? 0);
     const [saved, setSaved] = useState(photo.isSaved ?? false);
@@ -83,6 +84,8 @@ function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (ph
             return { wasSaved: currentlySaved };
         },
         onError: (_, __, ctx) => { setSaved(ctx!.wasSaved); },
+        // Keep the bookmarks query in sync so the Bookmarks tab reflects changes made from the feed.
+        onSuccess: () => { qc.invalidateQueries({ queryKey: ['bookmarks'] }); },
     });
 
     return (
