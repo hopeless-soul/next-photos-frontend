@@ -5,18 +5,14 @@ import { Box } from "@mui/material";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-            <Box sx={{
-                position: 'absolute', minWidth: '100vw'
-            }}>
+        <Box sx={{ height: '100vh', position: 'relative' }}>            
+            <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }}>
                 <Navbar />
             </Box>
-            
-            <Box sx={{ display: 'flex', flex: 1 }}>
-                <Box sx={{ flex: 1, p: 3, overflow: 'auto' }}>
-                    {children}
-                </Box>
+
+            <Box>
+                {children}
             </Box>
-        </Box>  
-    )
+        </Box>
+    );
 }
