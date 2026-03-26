@@ -1,15 +1,18 @@
 'use client';
 import {
     Box, Typography, Paper, Stack, TextField,
-    Button, Alert, Divider, Avatar, Tooltip,
+    Button, Alert, Divider, Avatar,
 } from '@mui/material';
 import { useForm } from 'react-hook-form';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '@/lib/api/users.api';
 import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
 import { useState } from 'react';
 import { LockOutlined, PersonOutlined, ImageOutlined } from '@mui/icons-material';
+import { useMe } from '@/hooks/useUsers';
+
+const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|svg|avif|bmp|ico)(\?.*)?$/i;
 
 function Section({
     title, icon, children,
@@ -40,12 +43,7 @@ function Section({
 export default function SettingsPage() {
     const { user, setAuth, token } = useAuthStore();
     const qc = useQueryClient();
-
-    const { data: me } = useQuery({
-        queryKey: ['me'],
-        queryFn: () => usersApi.getMe(),
-        enabled: !!token,
-    });
+    const { data: me } = useMe();
 
     const updateMe = useMutation({
         mutationFn: (data: any) => usersApi.updateMe(data),
@@ -54,6 +52,35 @@ export default function SettingsPage() {
             if (token) setAuth({ ...updated, id: updated.id }, token);
         },
     });
+
+    // ── avatar form ───────────────────────────────────────────────────────────
+
+    const [avatarError, setAvatarError] = useState<string | null>(null);
+    const [avatarSuccess, setAvatarSuccess] = useState(false);
+
+    const {
+        register: regAvatar,
+        handleSubmit: handleAvatar,
+        watch: watchAvatar,
+        formState: { errors: avatarErrors, isDirty: avatarDirty },
+    } = useForm({
+        values: me ? { avatarUrl: me.avatarUrl ?? '' } : undefined,
+    });
+
+    const avatarUrlValue = watchAvatar('avatarUrl');
+
+    const onAvatarSubmit = (data: any) => {
+        setAvatarError(null);
+        setAvatarSuccess(false);
+        const payload = { avatarUrl: data.avatarUrl || null };
+        updateMe.mutate(payload, {
+            onSuccess: () => setAvatarSuccess(true),
+            onError: (err: any) => {
+                const msg = err?.response?.data?.message;
+                setAvatarError(Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Update failed');
+            },
+        });
+    };
 
     // ── profile form ──────────────────────────────────────────────────────────
 
@@ -69,6 +96,7 @@ export default function SettingsPage() {
             ? {
                 username: me.username,
                 email: me.email,
+                bio: me.bio ?? '',
             }
             : undefined,
     });
@@ -77,7 +105,8 @@ export default function SettingsPage() {
         setProfileError(null);
         setProfileSuccess(false);
 
-        updateMe.mutate(data, {
+        const payload = { ...data, bio: data.bio || null };
+        updateMe.mutate(payload, {
             onSuccess: () => setProfileSuccess(true),
             onError: (err: any) => {
                 const msg = err?.response?.data?.message;
@@ -124,6 +153,9 @@ export default function SettingsPage() {
         );
     };
 
+    // ── derived avatar preview ────────────────────────────────────────────────
+    const previewSrc = avatarUrlValue && /^https?:\/\/.+/.test(avatarUrlValue) ? avatarUrlValue : undefined;
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
@@ -149,45 +181,76 @@ export default function SettingsPage() {
 
                 <Stack spacing={3}>
 
+                    {/* ── Avatar section ── */}
                     <Section title="Avatar" icon={<ImageOutlined fontSize="small" />}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                            <Avatar
-                                sx={{
-                                    width: 64,
-                                    height: 64,
-                                    bgcolor: 'primary.main',
-                                    fontSize: 28,
-                                    fontWeight: 700,
-                                }}
-                            >
-                                {user?.username?.[0]?.toUpperCase()}
-                            </Avatar>
-
-                            <Box>
-                                <Tooltip title="Coming soon">
-                                    <span>
-                                        <TextField
-                                            label="Avatar URL"
-                                            size="small"
-                                            disabled
-                                            placeholder="https://example.com/avatar.jpg"
-                                            sx={{ width: 320 }}
-                                        />
-                                    </span>
-                                </Tooltip>
-
-                                <Typography
-                                    variant="caption"
-                                    color="text.disabled"
-                                    display="block"
-                                    mt={0.5}
+                        <Box component="form" onSubmit={handleAvatar(onAvatarSubmit)}>
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2 }}>
+                                <Avatar
+                                    src={previewSrc}
+                                    sx={{
+                                        width: 64,
+                                        height: 64,
+                                        bgcolor: 'primary.main',
+                                        fontSize: 28,
+                                        fontWeight: 700,
+                                        flexShrink: 0,
+                                    }}
                                 >
-                                    Avatar editing is coming soon.
-                                </Typography>
+                                    {user?.username?.[0]?.toUpperCase()}
+                                </Avatar>
+
+                                <TextField
+                                    label="Avatar URL"
+                                    size="small"
+                                    fullWidth
+                                    placeholder="https://example.com/avatar.jpg"
+                                    error={!!avatarErrors.avatarUrl}
+                                    helperText={
+                                        (avatarErrors.avatarUrl?.message as string) ||
+                                        'Leave blank to remove your avatar. Must be a direct link to an image file.'
+                                    }
+                                    {...regAvatar('avatarUrl', {
+                                        validate: {
+                                            isUrl: (v) =>
+                                                !v ||
+                                                /^https?:\/\/.+/.test(v) ||
+                                                'Must be a valid URL starting with http:// or https://',
+                                            isImage: (v) =>
+                                                !v ||
+                                                IMAGE_EXT_RE.test(v) ||
+                                                'URL must end with an image extension (.jpg, .png, .webp, .gif, .avif, etc.)',
+                                        },
+                                    })}
+                                />
+                            </Box>
+
+                            {avatarError && (
+                                <Alert severity="error" sx={{ mb: 2 }} onClose={() => setAvatarError(null)}>
+                                    {avatarError}
+                                </Alert>
+                            )}
+                            {avatarSuccess && (
+                                <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAvatarSuccess(false)}>
+                                    Avatar updated.
+                                </Alert>
+                            )}
+
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <Button
+                                    type="submit"
+                                    variant="contained"
+                                    size="small"
+                                    disableElevation
+                                    disabled={!avatarDirty || updateMe.isPending}
+                                    loading={updateMe.isPending}
+                                >
+                                    Save avatar
+                                </Button>
                             </Box>
                         </Box>
                     </Section>
 
+                    {/* ── Profile section ── */}
                     <Section title="Profile" icon={<PersonOutlined fontSize="small" />}>
                         <Box component="form" onSubmit={handleProfile(onProfileSubmit)}>
                             <Stack spacing={2}>
@@ -199,7 +262,6 @@ export default function SettingsPage() {
                                     helperText={profileErrors.username?.message as string}
                                     {...regProfile('username', {
                                         required: 'Username is required',
-                                        value: ' ',
                                         maxLength: {
                                             value: 50,
                                             message: 'Max 50 characters',
@@ -215,7 +277,6 @@ export default function SettingsPage() {
                                     helperText={profileErrors.email?.message as string}
                                     {...regProfile('email', {
                                         required: 'Email is required',
-                                        value: ' ',
                                         pattern: {
                                             value: /^\S+@\S+\.\S+$/,
                                             message: 'Invalid email',
@@ -229,20 +290,22 @@ export default function SettingsPage() {
 
                                 <Divider />
 
-                                <Tooltip title="Coming soon">
-                                    <span>
-                                        <TextField
-                                            label="Bio"
-                                            size="small"
-                                            fullWidth
-                                            multiline
-                                            rows={3}
-                                            disabled
-                                            placeholder="Tell something about yourself…"
-                                            helperText="Bio editing is coming soon."
-                                        />
-                                    </span>
-                                </Tooltip>
+                                <TextField
+                                    label="Bio"
+                                    size="small"
+                                    fullWidth
+                                    multiline
+                                    rows={3}
+                                    placeholder="Tell something about yourself…"
+                                    error={!!profileErrors.bio}
+                                    helperText={profileErrors.bio?.message as string}
+                                    {...regProfile('bio', {
+                                        maxLength: {
+                                            value: 300,
+                                            message: 'Max 300 characters',
+                                        },
+                                    })}
+                                />
                             </Stack>
 
                             {profileError && (
@@ -286,6 +349,7 @@ export default function SettingsPage() {
                         </Box>
                     </Section>
 
+                    {/* ── Password section ── */}
                     <Section title="Password" icon={<LockOutlined fontSize="small" />}>
                         <Box component="form" onSubmit={handlePassword(onPasswordSubmit)}>
                             <Stack spacing={2}>

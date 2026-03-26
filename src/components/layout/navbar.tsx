@@ -14,10 +14,12 @@ import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth.store';
 import { useQueryClient } from '@tanstack/react-query';
+import { useMe } from '@/hooks/useUsers';
 
 export default function Navbar() {
     const [mounted, setMounted] = useState(false);
     const { user, isLoggedIn, clearAuth } = useAuthStore();
+    const { data: me } = useMe();
     const router = useRouter();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const close = () => setAnchorEl(null);
@@ -59,7 +61,10 @@ export default function Navbar() {
                     {isLoggedIn() ? (
                         <>
                             <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} size="small">
-                                <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>
+                                <Avatar
+                                    src={me?.avatarUrl ?? undefined}
+                                    sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}
+                                >
                                     {user?.username?.[0].toUpperCase()}
                                 </Avatar>
                             </IconButton>

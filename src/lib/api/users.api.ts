@@ -7,6 +7,8 @@ export interface User {
     roles: string[];
     isActive: boolean;
     createdAt: string;
+    avatarUrl: string | null;
+    bio: string | null;
 }
 
 export interface QueryUserParams {

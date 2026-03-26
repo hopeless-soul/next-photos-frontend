@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
+import { useMe } from '@/hooks/useUsers';
 import {
     usePublishedPhotos, useArchivedPhotos, useCreatePhoto,
     useUpdatePhoto, useDeletePhoto, useMoveToArchive, useBookmarkedPhotos,
@@ -332,6 +333,7 @@ export default function ProfilePage() {
     const [confirmArchive, setConfirmArchive] = useState(false);
 
     const { user } = useAuthStore();
+    const { data: me } = useMe();
     const { data: posts = [] } = usePublishedPhotos();
     const { data: archived = [] } = useArchivedPhotos();
     const { data: bookmarked = [] } = useBookmarkedPhotos();
@@ -349,7 +351,10 @@ export default function ProfilePage() {
 
             <Box sx={{ maxWidth: 740, mx: 'auto', width: '100%', px: 2, pt: 6, pb: 4 }}>
                 <Box sx={{ display: 'flex', gap: 5, alignItems: 'flex-start', mb: 4 }}>
-                    <Avatar sx={{ width: 96, height: 96, bgcolor: 'primary.main', fontSize: 36, fontWeight: 700, flexShrink: 0 }}>
+                    <Avatar
+                        src={me?.avatarUrl ?? undefined}
+                        sx={{ width: 96, height: 96, bgcolor: 'primary.main', fontSize: 36, fontWeight: 700, flexShrink: 0 }}
+                    >
                         {user?.username?.[0].toUpperCase()}
                     </Avatar>
 
@@ -367,9 +372,15 @@ export default function ProfilePage() {
                             <b style={{ color: 'inherit' }}>{posts.length}</b> posts
                         </Typography>
 
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5, fontStyle: 'italic' }}>
-                            No bio yet.
-                        </Typography>
+                        {me?.bio ? (
+                            <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                                {me.bio}
+                            </Typography>
+                        ) : (
+                            <Typography variant="body2" color="text.disabled" sx={{ mb: 2.5, fontStyle: 'italic' }}>
+                                No bio yet.
+                            </Typography>
+                        )}
 
                         <Box sx={{ display: 'flex', gap: 1 }}>
                             <Button

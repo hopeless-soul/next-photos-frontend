@@ -13,6 +13,7 @@ export interface Photo {
         id: number;
         username: string;
         email: string;
+        avatarUrl?: string | null;
     };
     likeCount?: number;
     hasLiked?: boolean;

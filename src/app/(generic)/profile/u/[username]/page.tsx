@@ -76,7 +76,10 @@ export default function PublicProfilePage() {
 
                 {/* ── Header ── */}
                 <Box sx={{ display: 'flex', gap: 5, alignItems: 'flex-start', mb: 4 }}>
-                    <Avatar sx={{ width: 96, height: 96, bgcolor: 'primary.main', fontSize: 36, fontWeight: 700, flexShrink: 0 }}>
+                    <Avatar
+                        src={user.avatarUrl ?? undefined}
+                        sx={{ width: 96, height: 96, bgcolor: 'primary.main', fontSize: 36, fontWeight: 700, flexShrink: 0 }}
+                    >
                         {user.username?.[0].toUpperCase()}
                     </Avatar>
 
@@ -93,6 +96,12 @@ export default function PublicProfilePage() {
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                             <b style={{ color: 'inherit' }}>{photos.length}</b> posts
                         </Typography>
+
+                        {user.bio && (
+                            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                {user.bio}
+                            </Typography>
+                        )}
 
                         <Typography variant="caption" color="text.disabled">
                             Joined {format(new Date(user.createdAt), 'MMMM yyyy')}
