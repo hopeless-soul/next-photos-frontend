@@ -20,9 +20,6 @@ export default function Navbar() {
     const [mounted, setMounted] = useState(false);
     const { user, isLoggedIn, clearAuth } = useAuthStore();
     const { data: me } = useMe();
-
-    console.log(me);
-
     const router = useRouter();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const close = () => setAnchorEl(null);

@@ -200,7 +200,6 @@ export default function SettingsPage() {
                                 </Avatar>
 
                                 <TextField
-                                    value=" "
                                     label="Avatar URL"
                                     size="small"
                                     fullWidth
@@ -292,7 +291,6 @@ export default function SettingsPage() {
                                 />
 
                                 <Divider />
-
                                 <TextField
                                     value=" "
                                     label="Bio"
@@ -358,7 +356,6 @@ export default function SettingsPage() {
                         <Box component="form" onSubmit={handlePassword(onPasswordSubmit)}>
                             <Stack spacing={2}>
                                 <TextField
-                                    value={null}
                                     label="New password"
                                     type="password"
                                     size="small"
@@ -376,7 +373,6 @@ export default function SettingsPage() {
                                 />
 
                                 <TextField
-                                    value={null}
                                     label="Confirm new password"
                                     type="password"
                                     size="small"
