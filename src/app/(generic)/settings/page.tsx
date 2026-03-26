@@ -210,7 +210,7 @@ export default function SettingsPage() {
                                         'Leave blank to remove your avatar. Must be a direct link to an image file.'
                                     }
                                     {...regAvatar('avatarUrl', {
-                                        value: '',
+                                        value: ' ',
                                         validate: {
                                             isUrl: (v) =>
                                                 !v ||
@@ -256,13 +256,13 @@ export default function SettingsPage() {
                         <Box component="form" onSubmit={handleProfile(onProfileSubmit)}>
                             <Stack spacing={2}>
                                 <TextField
-
                                     label="Username"
                                     size="small"
                                     fullWidth
                                     error={!!profileErrors.username}
                                     helperText={profileErrors.username?.message as string}
                                     {...regProfile('username', {
+                                        value: ' ',
                                         required: 'Username is required',
                                         maxLength: {
                                             value: 50,
@@ -272,13 +272,13 @@ export default function SettingsPage() {
                                 />
 
                                 <TextField
-
                                     label="Email"
                                     size="small"
                                     fullWidth
                                     error={!!profileErrors.email}
                                     helperText={profileErrors.email?.message as string}
                                     {...regProfile('email', {
+                                        value: ' ',
                                         required: 'Email is required',
                                         pattern: {
                                             value: /^\S+@\S+\.\S+$/,
@@ -293,7 +293,6 @@ export default function SettingsPage() {
 
                                 <Divider />
                                 <TextField
-
                                     label="Bio"
                                     size="small"
                                     fullWidth
@@ -303,6 +302,7 @@ export default function SettingsPage() {
                                     error={!!profileErrors.bio}
                                     helperText={profileErrors.bio?.message as string}
                                     {...regProfile('bio', {
+                                        value: ' ',
                                         maxLength: {
                                             value: 300,
                                             message: 'Max 300 characters',
