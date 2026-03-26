@@ -57,6 +57,9 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
         enabled: !!photo,
         staleTime: 30_000,
         refetchOnWindowFocus: false,
+        // Don't retry on server errors (500) — they won't self-heal and retries spam the console.
+        // If getOne fails, the component gracefully falls back to the prop data.
+        retry: false,
     });
 
     // Reset to prop values immediately when a different photo is opened
