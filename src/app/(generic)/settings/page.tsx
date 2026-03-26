@@ -255,7 +255,7 @@ export default function SettingsPage() {
                         <Box component="form" onSubmit={handleProfile(onProfileSubmit)}>
                             <Stack spacing={2}>
                                 <TextField
-                                    value=" "
+
                                     label="Username"
                                     size="small"
                                     fullWidth
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                                 />
 
                                 <TextField
-                                    value=" "
+
                                     label="Email"
                                     size="small"
                                     fullWidth
@@ -292,7 +292,7 @@ export default function SettingsPage() {
 
                                 <Divider />
                                 <TextField
-                                    value=" "
+
                                     label="Bio"
                                     size="small"
                                     fullWidth
