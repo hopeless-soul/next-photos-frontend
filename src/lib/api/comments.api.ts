@@ -1,9 +1,17 @@
 import { api } from './axios';
 
+export interface CommentAuthor {
+    id: number;
+    username: string;
+}
+
 export interface Comment {
     id: number;
     body: string;
     authorId: number;
+    // Populated when the backend loads the author relation on findAll.
+    // Optional so existing code stays compatible if the relation is not joined.
+    author?: CommentAuthor;
     createdAt: string;
 }
 

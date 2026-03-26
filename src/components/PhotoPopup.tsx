@@ -54,6 +54,16 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
         staleTime: 60_000,
     });
 
+    // GET /likes/photo/:photoId requires no auth and gives the authoritative likeCount.
+    // Used to correct the count when the popup is opened from contexts (profile posts,
+    // bookmarks tab) that don't include likeCount in the photo object.
+    const { data: freshLikeCount } = useQuery({
+        queryKey: ['likeCount', photo?.id],
+        queryFn: () => likesApi.getLikeCount(photo!.id),
+        enabled: !!photo,
+        staleTime: 30_000,
+    });
+
     // Reset like/count state when a different photo is opened.
     useEffect(() => {
         if (photo) {
@@ -62,6 +72,15 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
             setCommentBody('');
         }
     }, [photo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Correct likeCount with the authoritative value once it loads.
+    // Only runs on initial load per photo (freshLikeCount?.toString() changes when
+    // a different photo is opened), not on every mutation-triggered re-fetch.
+    useEffect(() => {
+        if (freshLikeCount !== undefined) {
+            setLikeCount(freshLikeCount);
+        }
+    }, [freshLikeCount]);
 
     const { data: comments = [], isLoading: loadingComments } = useQuery({
         queryKey: ['comments', photo?.id],
@@ -86,6 +105,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
             setLikeCount(prev => ctx!.wasLiked ? prev + 1 : prev - 1);
         },
         onSuccess: () => {
+            qc.invalidateQueries({ queryKey: ['likeCount', photo!.id] });
             qc.invalidateQueries({ queryKey: ['photos', 'feed'] });
             qc.invalidateQueries({ queryKey: ['public-photos'] });
         },
@@ -283,6 +303,13 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                             )
                             : comments.map(comment => {
                                 const isOwn = comment.authorId === user?.id;
+                                // Use the author relation when present (populated by the backend);
+                                // fall back to the current user's data for own comments, or a
+                                // placeholder when the relation is not joined.
+                                const authorUsername = isOwn
+                                    ? user?.username
+                                    : (comment.author?.username ?? `User #${comment.authorId}`);
+                                const avatarLetter = authorUsername?.[0]?.toUpperCase() ?? '?';
                                 return (
                                     <Box key={comment.id} sx={{ display: 'flex', gap: 1.5, mb: 1.5, alignItems: 'flex-start' }}>
                                         <Avatar sx={{
@@ -291,14 +318,11 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                                             fontSize: 12, fontWeight: 700,
                                             flexShrink: 0, mt: 0.25,
                                         }}>
-                                            {isOwn
-                                                ? user?.username?.[0].toUpperCase()
-                                                : comment.authorId.toString()[0]
-                                            }
+                                            {avatarLetter}
                                         </Avatar>
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
                                             <Typography variant="caption" fontWeight={700} component="span" sx={{ mr: 0.75 }}>
-                                                {isOwn ? user?.username : `User #${comment.authorId}`}
+                                                {authorUsername}
                                             </Typography>
                                             <Typography variant="caption" component="span" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
                                                 {comment.body}
