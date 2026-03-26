@@ -14,7 +14,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { useAuthStore } from '@/store/auth.store';
-import { Photo, photosApi } from '@/lib/api/photos.api';
+import { Photo } from '@/lib/api/photos.api';
 import { likesApi } from '@/lib/api/likes.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { commentsApi } from '@/lib/api/comments.api';
@@ -40,51 +40,28 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
 
     const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(0);
-    const [saved, setSaved] = useState(false);
     const [commentBody, setCommentBody] = useState('');
     const commentsEndRef = useRef<HTMLDivElement>(null);
 
-    // Tracks which photo id we've already synced from the API, so re-fetches
-    // triggered by mutation invalidations don't clobber in-flight optimistic state.
-    const apiSyncedRef = useRef<number | null>(null);
-
-    // Fetch authoritative hasLiked / isSaved for the opened photo.
-    // Different query sources (feed, bookmarks, profile posts) don't always include
-    // these fields, so we always pull a fresh single-photo record to be certain.
-    const { data: freshPhoto } = useQuery({
-        queryKey: ['photo', photo?.id],
-        queryFn: () => photosApi.getOne(photo!.id),
-        enabled: !!photo,
-        staleTime: 30_000,
-        refetchOnWindowFocus: false,
-        // Don't retry on server errors (500) — they won't self-heal and retries spam the console.
-        // If getOne fails, the component gracefully falls back to the prop data.
-        retry: false,
+    // isSaved is derived from the bookmarks cache instead of calling GET /photos/:id,
+    // which is restricted to admins and returns 500 for regular users.
+    // This query shares the same cache key as the Bookmarks tab, so it's typically
+    // already warm and costs no extra network request.
+    const { data: bookmarks = [] } = useQuery({
+        queryKey: ['bookmarks', user?.id],
+        queryFn: bookmarksApi.getAll,
+        enabled: !!user,
+        staleTime: 60_000,
     });
 
-    // Reset to prop values immediately when a different photo is opened
-    // (prop acts as a fast placeholder until the API responds).
+    // Reset like/count state when a different photo is opened.
     useEffect(() => {
         if (photo) {
-            apiSyncedRef.current = null;
             setLiked(photo.hasLiked ?? false);
             setLikeCount(photo.likeCount ?? 0);
-            setSaved(photo.isSaved ?? false);
             setCommentBody('');
         }
     }, [photo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // Override with authoritative API data — only once per popup open.
-    // apiSyncedRef prevents this from running again when mutations later
-    // invalidate and re-fetch the same ['photo', id] query.
-    useEffect(() => {
-        if (freshPhoto && apiSyncedRef.current !== freshPhoto.id) {
-            apiSyncedRef.current = freshPhoto.id;
-            setLiked(freshPhoto.hasLiked ?? false);
-            setLikeCount(freshPhoto.likeCount ?? 0);
-            setSaved(freshPhoto.isSaved ?? false);
-        }
-    }, [freshPhoto]);
 
     const { data: comments = [], isLoading: loadingComments } = useQuery({
         queryKey: ['comments', photo?.id],
@@ -109,9 +86,6 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
             setLikeCount(prev => ctx!.wasLiked ? prev + 1 : prev - 1);
         },
         onSuccess: () => {
-            // Refresh the single-photo cache so the next popup open gets correct hasLiked.
-            // apiSyncedRef prevents this re-fetch from overriding the current optimistic state.
-            qc.invalidateQueries({ queryKey: ['photo', photo!.id] });
             qc.invalidateQueries({ queryKey: ['photos', 'feed'] });
             qc.invalidateQueries({ queryKey: ['public-photos'] });
         },
@@ -120,19 +94,18 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     const bookmarkMutation = useMutation({
         mutationFn: (currentlySaved: boolean) =>
             currentlySaved ? bookmarksApi.unsave(photo!.id) : bookmarksApi.save(photo!.id),
-        onMutate: (currentlySaved) => {
-            setSaved(!currentlySaved);
-            return { wasSaved: currentlySaved };
-        },
-        onError: (_, __, ctx) => { setSaved(ctx!.wasSaved); },
+        // No local state to manage — isSaved is derived from the bookmarks cache below.
+        // Optimistic UI is handled by reading bookmarkMutation.isPending + .variables.
         onSuccess: () => {
-            // Refresh the single-photo cache so the next popup open gets correct isSaved.
-            // apiSyncedRef prevents this re-fetch from overriding the current optimistic state.
-            qc.invalidateQueries({ queryKey: ['photo', photo!.id] });
             qc.invalidateQueries({ queryKey: ['bookmarks'] });
             qc.invalidateQueries({ queryKey: ['photos', 'feed'] });
         },
     });
+
+    // isSaved truth: bookmarks cache. While the mutation is in flight show the
+    // toggled value optimistically (variables holds the boolean passed to mutate()).
+    const isSavedInCache = !!photo && bookmarks.some(b => b.id === photo.id);
+    const saved = bookmarkMutation.isPending ? !bookmarkMutation.variables : isSavedInCache;
 
     const addCommentMutation = useMutation({
         mutationFn: (body: string) => commentsApi.add({ photoId: photo!.id, body }),
