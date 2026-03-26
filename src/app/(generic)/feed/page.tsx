@@ -20,9 +20,9 @@ import { photosApi, Photo } from '@/lib/api/photos.api';
 import { likesApi } from '@/lib/api/likes.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import NextLink from 'next/link';
+import UserAvatar from '@/components/UserAvatar';
 import { Link } from '@mui/material';
 import PhotoPopup from '@/components/PhotoPopup';
-import UserAvatar from '@/components/UserAvatar';
 
 function useFeedPhotos() {
     return useQuery({
@@ -219,8 +219,6 @@ export default function FeedPage() {
     const router = useRouter();
     const { data: photos = [], isLoading } = useFeedPhotos();
     const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
-
-    console.log(photos)
 
     useEffect(() => { setMounted(true); }, []);
 

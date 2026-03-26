@@ -1,6 +1,6 @@
 'use client';
 import {
-    Dialog, Box, Typography, Avatar, IconButton, Divider,
+    Dialog, Box, Typography, IconButton, Divider,
     TextField, Skeleton, Tooltip,
 } from '@mui/material';
 import {
@@ -21,6 +21,7 @@ import { commentsApi } from '@/lib/api/comments.api';
 import NextLink from 'next/link';
 import { Link } from '@mui/material';
 import UserAvatar from '@/components/UserAvatar';
+import { useMe } from '@/hooks/useUsers';
 
 interface PhotoPopupProps {
     photo: Photo | null;
@@ -37,6 +38,7 @@ interface PhotoPopupProps {
 
 export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupProps) {
     const { user } = useAuthStore();
+    const { data: me } = useMe();
     const qc = useQueryClient();
 
     const [liked, setLiked] = useState(false);
@@ -311,26 +313,25 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                             )
                             : comments.map(comment => {
                                 const isOwn = comment.authorId === user?.id;
-                                // Use the author relation when present (populated by the backend);
-                                // fall back to the current user's data for own comments, or a
-                                // placeholder when the relation is not joined.
-                                const authorUsername = isOwn
+                                // Real username for fetching the avatar (undefined → no fetch).
+                                const fetchUsername = isOwn
                                     ? user?.username
-                                    : (comment.author?.username ?? `User #${comment.authorId}`);
-                                const avatarLetter = authorUsername?.[0]?.toUpperCase() ?? '?';
+                                    : comment.author?.username;
+                                // Display name may fall back to a placeholder when the relation is not populated.
+                                const displayName = fetchUsername ?? `User #${comment.authorId}`;
                                 return (
                                     <Box key={comment.id} sx={{ display: 'flex', gap: 1.5, mb: 1.5, alignItems: 'flex-start' }}>
-                                        <Avatar sx={{
-                                            width: 28, height: 28,
-                                            bgcolor: isOwn ? 'primary.main' : 'grey.700',
-                                            fontSize: 12, fontWeight: 700,
-                                            flexShrink: 0, mt: 0.25,
-                                        }}>
-                                            {avatarLetter}
-                                        </Avatar>
+                                        <UserAvatar
+                                            username={fetchUsername}
+                                            avatarUrl={isOwn ? me?.avatarUrl : undefined}
+                                            letter={displayName[0]?.toUpperCase()}
+                                            size={28}
+                                            fontSize={12}
+                                            sx={{ flexShrink: 0, mt: 0.25 }}
+                                        />
                                         <Box sx={{ flex: 1, minWidth: 0 }}>
                                             <Typography variant="caption" fontWeight={700} component="span" sx={{ mr: 0.75 }}>
-                                                {authorUsername}
+                                                {displayName}
                                             </Typography>
                                             <Typography variant="caption" component="span" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
                                                 {comment.body}

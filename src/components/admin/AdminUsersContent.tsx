@@ -3,7 +3,8 @@
 // This component contains DataGrid with renderCell functions that cannot be serialized during prerendering
 // The parent page uses dynamic import with force-dynamic to prevent prerendering and allow these functions
 
-import { Box, Typography, Stack, IconButton, Chip, Avatar, Tooltip } from '@mui/material';
+import { Box, Typography, Stack, IconButton, Chip, Tooltip } from '@mui/material';
+import UserAvatar from '@/components/UserAvatar';
 import { PeopleOutlined, DeleteOutlined, VisibilityOutlined, VisibilityOffOutlined } from '@mui/icons-material';
 import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { useState } from 'react';
@@ -52,9 +53,7 @@ export function AdminUsersContent() {
             field: 'username', headerName: 'Username', flex: 1,
             renderCell: (p: GridRenderCellParams) => (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: 11, bgcolor: 'primary.main' }}>
-                        {p.value?.[0]?.toUpperCase()}
-                    </Avatar>
+                    <UserAvatar username={p.value} size={24} fontSize={11} />
                     {p.value}
                 </Box>
             ),

@@ -1,6 +1,6 @@
 'use client';
 import {
-    Box, Typography, Avatar, Button, Divider, Grid,
+    Box, Typography, Button, Divider, Grid,
     TextField, Stack, Chip, Alert, IconButton,
     Tooltip, Paper,
 } from '@mui/material';
@@ -18,6 +18,7 @@ import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { format } from 'date-fns';
 import { useEffect, useState } from 'react';
 import { PhotoPreview } from '@/components/admin/PhotoPreview';
+import UserAvatar from '@/components/UserAvatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -172,9 +173,11 @@ export default function AdminUserEditPage() {
                 <IconButton size="small" onClick={() => router.back()}>
                     <ArrowBackOutlined fontSize="small" />
                 </IconButton>
-                <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontWeight: 700 }}>
-                    {user.username?.[0]?.toUpperCase()}
-                </Avatar>
+                <UserAvatar
+                    username={user.username}
+                    avatarUrl={user.avatarUrl}
+                    size={36}
+                />
                 <Box>
                     <Typography variant="h6" fontWeight={700} lineHeight={1}>{user.username}</Typography>
                     <Typography variant="caption" color="text.secondary">{user.email}</Typography>

@@ -6,8 +6,13 @@ import { usersApi } from '@/lib/api/users.api';
 
 interface UserAvatarProps {
     username?: string;
-    /** Pass if already known from the parent response — skips the profile fetch. */
+    /** Pass if already known from the parent response — skips the profile fetch.
+     *  Pass `null` to explicitly skip fetching (user has no avatar).
+     *  Omit (undefined) to let this component fetch the profile itself. */
     avatarUrl?: string | null;
+    /** Override the letter shown when no image is available.
+     *  Useful when username is unavailable but a display name is known. */
+    letter?: string;
     size?: number;
     sx?: SxProps;
     fontSize?: number | string;
@@ -15,35 +20,33 @@ interface UserAvatarProps {
 }
 
 /**
- * Renders a MUI Avatar for a user.
+ * Renders a user avatar.
  *
- * - If `avatarUrl` is a non-null string it is used directly (no extra fetch).
- * - If `avatarUrl` is `undefined` (not known from the parent payload) the
- *   public profile is fetched by username to obtain it.
- * - If `avatarUrl` is `null` (backend confirmed no avatar) no fetch is made.
- * - Falls back to the first letter of `username` whenever `src` is absent.
- *
- * React Query caches the profile fetch per username, so repeated renders of
- * the same user across the page cost only one network request.
+ * - If `avatarUrl` is a non-null string → uses it as `src` directly.
+ * - If `avatarUrl` is `undefined` (not known) → fetches `/users/public/:username`
+ *   to obtain it. React Query caches per username so each user costs one request.
+ * - If `avatarUrl` is `null` (no avatar) → no fetch, shows initials.
+ * - Always falls back to the first letter of `username`.
  */
 export default function UserAvatar({
     username,
     avatarUrl,
+    letter,
     size = 32,
     sx,
     fontSize,
     fontWeight = 700,
 }: UserAvatarProps) {
-    const shouldFetch = !!username && avatarUrl === undefined;
-
     const { data: profile } = useQuery({
         queryKey: ['public-profile', username],
         queryFn: () => usersApi.getPublicProfile(username!),
-        enabled: shouldFetch,
+        enabled: !!username && avatarUrl === undefined,
         staleTime: 5 * 60_000,
     });
 
-    const src = avatarUrl !== undefined ? (avatarUrl ?? undefined) : (profile?.avatarUrl ?? undefined);
+    const src = avatarUrl !== undefined
+        ? (avatarUrl ?? undefined)
+        : (profile?.avatarUrl ?? undefined);
 
     return (
         <Avatar
@@ -52,12 +55,12 @@ export default function UserAvatar({
                 width: size,
                 height: size,
                 bgcolor: 'primary.main',
-                fontSize: fontSize ?? size * 0.44,
+                fontSize: fontSize ?? Math.round(size * 0.44),
                 fontWeight,
                 ...sx,
             }}
         >
-            {username?.[0]?.toUpperCase()}
+            {letter ?? username?.[0]?.toUpperCase()}
         </Avatar>
     );
 }

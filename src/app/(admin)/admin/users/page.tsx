@@ -1,5 +1,6 @@
 'use client';
-import { Box, Typography, Stack, IconButton, Chip, Avatar, Tooltip } from '@mui/material';
+import { Box, Typography, Stack, IconButton, Chip, Tooltip } from '@mui/material';
+import UserAvatar from '@/components/UserAvatar';
 import { PeopleOutlined, DeleteOutlined, VisibilityOutlined, VisibilityOffOutlined } from '@mui/icons-material';
 import { DataGrid, GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { useState } from 'react';
@@ -62,9 +63,7 @@ export default function AdminUsersPage() {
                         textDecoration: "none",
                         color: "inherit"
                     }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: 11, bgcolor: 'primary.main' }}>
-                        {p.value?.[0]?.toUpperCase()}
-                    </Avatar>
+                    <UserAvatar username={p.value} size={24} fontSize={11} />
                     {p.value}
                 </Box>
             ),
