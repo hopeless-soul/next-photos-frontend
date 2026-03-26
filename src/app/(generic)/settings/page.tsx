@@ -199,6 +199,7 @@ export default function SettingsPage() {
                                     helperText={profileErrors.username?.message as string}
                                     {...regProfile('username', {
                                         required: 'Username is required',
+                                        value: ' ',
                                         maxLength: {
                                             value: 50,
                                             message: 'Max 50 characters',
@@ -214,6 +215,7 @@ export default function SettingsPage() {
                                     helperText={profileErrors.email?.message as string}
                                     {...regProfile('email', {
                                         required: 'Email is required',
+                                        value: ' ',
                                         pattern: {
                                             value: /^\S+@\S+\.\S+$/,
                                             message: 'Invalid email',
