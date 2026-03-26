@@ -200,7 +200,6 @@ export default function SettingsPage() {
                                 </Avatar>
 
                                 <TextField
-                                    value=" "
                                     label="Avatar URL"
                                     size="small"
                                     fullWidth
@@ -211,6 +210,7 @@ export default function SettingsPage() {
                                         'Leave blank to remove your avatar. Must be a direct link to an image file.'
                                     }
                                     {...regAvatar('avatarUrl', {
+                                        value: '',
                                         validate: {
                                             isUrl: (v) =>
                                                 !v ||
