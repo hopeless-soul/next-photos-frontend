@@ -65,12 +65,12 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     }, [comments.length]);
 
     const likeMutation = useMutation({
-        mutationFn: () => liked ? likesApi.unlike(photo!.id) : likesApi.like(photo!.id),
-        onMutate: () => {
-            const wasLiked = liked;
-            setLiked(!wasLiked);
-            setLikeCount(prev => wasLiked ? prev - 1 : prev + 1);
-            return { wasLiked };
+        mutationFn: (currentlyLiked: boolean) =>
+            currentlyLiked ? likesApi.unlike(photo!.id) : likesApi.like(photo!.id),
+        onMutate: (currentlyLiked) => {
+            setLiked(!currentlyLiked);
+            setLikeCount(prev => currentlyLiked ? prev - 1 : prev + 1);
+            return { wasLiked: currentlyLiked };
         },
         onError: (_, __, ctx) => {
             setLiked(ctx!.wasLiked);
@@ -83,9 +83,13 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     });
 
     const bookmarkMutation = useMutation({
-        mutationFn: () => saved ? bookmarksApi.unsave(photo!.id) : bookmarksApi.save(photo!.id),
-        onMutate: () => { setSaved(prev => !prev); },
-        onError: () => { setSaved(s => !s); },
+        mutationFn: (currentlySaved: boolean) =>
+            currentlySaved ? bookmarksApi.unsave(photo!.id) : bookmarksApi.save(photo!.id),
+        onMutate: (currentlySaved) => {
+            setSaved(!currentlySaved);
+            return { wasSaved: currentlySaved };
+        },
+        onError: (_, __, ctx) => { setSaved(ctx!.wasSaved); },
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['bookmarks'] });
             qc.invalidateQueries({ queryKey: ['photos', 'feed'] });
@@ -325,7 +329,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                         <Tooltip title={liked ? 'Unlike' : 'Like'}>
                             <IconButton
                                 size="small"
-                                onClick={() => likeMutation.mutate()}
+                                onClick={() => likeMutation.mutate(liked)}
                                 disabled={likeMutation.isPending}
                                 sx={{
                                     color: liked ? 'error.main' : 'text.secondary',
@@ -339,7 +343,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                         <Tooltip title={saved ? 'Remove bookmark' : 'Bookmark'}>
                             <IconButton
                                 size="small"
-                                onClick={() => bookmarkMutation.mutate()}
+                                onClick={() => bookmarkMutation.mutate(saved)}
                                 disabled={bookmarkMutation.isPending}
                                 sx={{
                                     color: saved ? 'primary.main' : 'text.secondary',
