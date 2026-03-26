@@ -100,7 +100,10 @@ function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (ph
                         underline="hover"
                         color="inherit"
                     >
-                        <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: 14, fontWeight: 700 }}>
+                        <Avatar
+                            src={photo.author?.avatarUrl ?? undefined}
+                            sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: 14, fontWeight: 700 }}
+                        >
                             {photo.author?.username?.[0].toUpperCase()}
                         </Avatar>
                     </Link>

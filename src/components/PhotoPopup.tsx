@@ -208,7 +208,10 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                             onClick={onClose}
                             sx={{ flexShrink: 0 }}
                         >
-                            <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 13, fontWeight: 700 }}>
+                            <Avatar
+                                src={photo.author?.avatarUrl ?? undefined}
+                                sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 13, fontWeight: 700 }}
+                            >
                                 {photo.author?.username?.[0].toUpperCase()}
                             </Avatar>
                         </Link>
@@ -261,7 +264,10 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                 <Box sx={{ flex: 1, overflowY: 'auto', px: 2, py: 1.5 }}>
                     {/* Photo caption block */}
                     <Box sx={{ display: 'flex', gap: 1.5, mb: 2 }}>
-                        <Avatar sx={{ width: 28, height: 28, bgcolor: 'primary.main', fontSize: 12, fontWeight: 700, flexShrink: 0, mt: 0.25 }}>
+                        <Avatar
+                            src={photo.author?.avatarUrl ?? undefined}
+                            sx={{ width: 28, height: 28, bgcolor: 'primary.main', fontSize: 12, fontWeight: 700, flexShrink: 0, mt: 0.25 }}
+                        >
                             {photo.author?.username?.[0].toUpperCase()}
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
