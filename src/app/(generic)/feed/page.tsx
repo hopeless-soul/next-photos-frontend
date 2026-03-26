@@ -4,18 +4,24 @@ import {
     CardActions, IconButton, Skeleton, Divider, Tooltip, Stack,
 } from '@mui/material';
 import {
-    FavoriteBorderOutlined, ChatBubbleOutlineOutlined,
-    BookmarkBorderOutlined, MoreHorizOutlined,
+    FavoriteBorderOutlined, FavoriteOutlined,
+    ChatBubbleOutlineOutlined,
+    BookmarkBorderOutlined, BookmarkOutlined,
+    MoreHorizOutlined,
 } from '@mui/icons-material';
 import { useEffect, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
 import { useQuery } from '@tanstack/react-query';
 import { photosApi, Photo } from '@/lib/api/photos.api';
+import { likesApi } from '@/lib/api/likes.api';
+import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import NextLink from 'next/link';
 import { Link } from '@mui/material';
+import PhotoPopup from '@/components/PhotoPopup';
 
 function useFeedPhotos() {
     return useQuery({
@@ -43,7 +49,38 @@ function PostSkeleton() {
     );
 }
 
-function PostCard({ photo }: { photo: Photo }) {
+function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (photo: Photo) => void }) {
+    const [liked, setLiked] = useState(photo.hasLiked ?? false);
+    const [likeCount, setLikeCount] = useState(photo.likeCount ?? 0);
+    const [saved, setSaved] = useState(photo.isSaved ?? false);
+
+    // Sync if the photo prop updates (e.g. after query refetch)
+    useEffect(() => {
+        setLiked(photo.hasLiked ?? false);
+        setLikeCount(photo.likeCount ?? 0);
+        setSaved(photo.isSaved ?? false);
+    }, [photo.hasLiked, photo.likeCount, photo.isSaved]);
+
+    const likeMutation = useMutation({
+        mutationFn: () => liked ? likesApi.unlike(photo.id) : likesApi.like(photo.id),
+        onMutate: () => {
+            const wasLiked = liked;
+            setLiked(!wasLiked);
+            setLikeCount(prev => wasLiked ? prev - 1 : prev + 1);
+            return { wasLiked };
+        },
+        onError: (_, __, ctx) => {
+            setLiked(ctx!.wasLiked);
+            setLikeCount(prev => ctx!.wasLiked ? prev + 1 : prev - 1);
+        },
+    });
+
+    const bookmarkMutation = useMutation({
+        mutationFn: () => saved ? bookmarksApi.unsave(photo.id) : bookmarksApi.save(photo.id),
+        onMutate: () => { setSaved(prev => !prev); },
+        onError: () => { setSaved(s => !s); },
+    });
+
     return (
         <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, mb: 2 }}>
 
@@ -74,28 +111,72 @@ function PostCard({ photo }: { photo: Photo }) {
                 </Tooltip>
             </Box>
 
-            {/* Image */}
+            {/* Image — click opens popup */}
             <CardMedia
                 component="img"
                 image={photo.url}
                 alt={photo.title}
-                sx={{ width: '100%', maxHeight: 520, objectFit: 'cover' }}
+                onClick={() => onCommentClick(photo)}
+                sx={{
+                    width: '100%',
+                    maxHeight: 520,
+                    objectFit: 'cover',
+                    cursor: 'pointer',
+                }}
             />
 
             {/* Actions */}
             <CardActions sx={{ px: 1.5, py: 0.5, justifyContent: 'space-between' }}>
-                <Box>
-                    <Tooltip title="Like">
-                        <IconButton size="small"><FavoriteBorderOutlined fontSize="small" /></IconButton>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Tooltip title={liked ? 'Unlike' : 'Like'}>
+                        <IconButton
+                            size="small"
+                            onClick={() => likeMutation.mutate()}
+                            disabled={likeMutation.isPending}
+                            sx={{
+                                color: liked ? 'error.main' : 'inherit',
+                                transition: 'color 0.15s, transform 0.1s',
+                                '&:active': { transform: 'scale(0.8)' },
+                            }}
+                        >
+                            {liked
+                                ? <FavoriteOutlined fontSize="small" />
+                                : <FavoriteBorderOutlined fontSize="small" />
+                            }
+                        </IconButton>
                     </Tooltip>
                     <Tooltip title="Comment">
-                        <IconButton size="small"><ChatBubbleOutlineOutlined fontSize="small" /></IconButton>
+                        <IconButton size="small" onClick={() => onCommentClick(photo)}>
+                            <ChatBubbleOutlineOutlined fontSize="small" />
+                        </IconButton>
                     </Tooltip>
                 </Box>
-                <Tooltip title="Save">
-                    <IconButton size="small"><BookmarkBorderOutlined fontSize="small" /></IconButton>
+                <Tooltip title={saved ? 'Remove bookmark' : 'Bookmark'}>
+                    <IconButton
+                        size="small"
+                        onClick={() => bookmarkMutation.mutate()}
+                        disabled={bookmarkMutation.isPending}
+                        sx={{
+                            color: saved ? 'primary.main' : 'inherit',
+                            transition: 'color 0.15s',
+                        }}
+                    >
+                        {saved
+                            ? <BookmarkOutlined fontSize="small" />
+                            : <BookmarkBorderOutlined fontSize="small" />
+                        }
+                    </IconButton>
                 </Tooltip>
             </CardActions>
+
+            {/* Like count */}
+            {likeCount > 0 && (
+                <Box sx={{ px: 2, pb: 0.5 }}>
+                    <Typography variant="caption" fontWeight={700}>
+                        {likeCount.toLocaleString()} like{likeCount !== 1 ? 's' : ''}
+                    </Typography>
+                </Box>
+            )}
 
             {/* Content */}
             <CardContent sx={{ pt: 0.5, pb: '12px !important' }}>
@@ -105,8 +186,16 @@ function PostCard({ photo }: { photo: Photo }) {
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                     {photo.description}
                 </Typography>
-                <Typography variant="caption" color="text.disabled">
-                    {format(new Date(photo.createdAt), 'MMMM d, yyyy')}
+                <Typography
+                    variant="caption"
+                    color="text.disabled"
+                    sx={{ cursor: 'pointer', '&:hover': { color: 'text.secondary' } }}
+                    onClick={() => onCommentClick(photo)}
+                >
+                    {(photo.comments?.length ?? 0) > 0
+                        ? `View all ${photo.comments!.length} comment${photo.comments!.length !== 1 ? 's' : ''}`
+                        : format(new Date(photo.createdAt), 'MMMM d, yyyy')
+                    }
                 </Typography>
             </CardContent>
         </Card>
@@ -118,6 +207,7 @@ export default function FeedPage() {
     const { isLoggedIn } = useAuthStore();
     const router = useRouter();
     const { data: photos = [], isLoading } = useFeedPhotos();
+    const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
 
     useEffect(() => { setMounted(true); }, []);
 
@@ -154,9 +244,18 @@ export default function FeedPage() {
                 )}
 
                 {photos.map((photo) => (
-                    <PostCard key={photo.id} photo={photo} />
+                    <PostCard
+                        key={photo.id}
+                        photo={photo}
+                        onCommentClick={setSelectedPhoto}
+                    />
                 ))}
             </Box>
+
+            <PhotoPopup
+                photo={selectedPhoto}
+                onClose={() => setSelectedPhoto(null)}
+            />
         </Box>
     );
 }

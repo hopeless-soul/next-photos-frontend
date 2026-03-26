@@ -9,16 +9,20 @@ import {
 import {
     EditOutlined, AddPhotoAlternateOutlined,
     GridViewOutlined, ArchiveOutlined, CloseOutlined,
+    BookmarkBorderOutlined,
 } from '@mui/icons-material';
 import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
-import { usePublishedPhotos, useArchivedPhotos, useCreatePhoto } from '@/hooks/usePhotos';
+import {
+    usePublishedPhotos, useArchivedPhotos, useCreatePhoto,
+    useUpdatePhoto, useDeletePhoto, useMoveToArchive, useBookmarkedPhotos,
+} from '@/hooks/usePhotos';
 import { format } from 'date-fns';
-import { useUpdatePhoto, useDeletePhoto, useMoveToArchive } from '@/hooks/usePhotos';
 import { WarningAmberOutlined } from '@mui/icons-material';
 import { DeleteOutlined } from '@mui/icons-material';
+import PhotoPopup from '@/components/PhotoPopup';
 
 function EmptyState({ label }: { label: string }) {
     return (
@@ -54,92 +58,6 @@ function ConfirmDialog({
                 </Button>
             </DialogActions>
         </Dialog>
-    );
-}
-
-function PostDetailDialog({
-    photo, onClose, onEdit,
-}: {
-    photo: any | null;
-    onClose: () => void;
-    onEdit: (photo: any) => void;
-}) {
-    const { mutate: deletePhoto, isPending: deleting } = useDeletePhoto();
-    const { mutate: moveToArchive, isPending: archiving } = useMoveToArchive();
-
-    const [confirmDelete, setConfirmDelete] = useState(false);
-    const [confirmArchive, setConfirmArchive] = useState(false);
-
-    if (!photo) return null;
-
-    return (
-        <>
-            <Dialog open={!!photo} onClose={onClose} maxWidth="md" fullWidth>
-                <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1 }}>
-                    <Typography variant="h6" fontWeight={600}>{photo.title}</Typography>
-                    <IconButton size="small" onClick={onClose}><CloseOutlined fontSize="small" /></IconButton>
-                </DialogTitle>
-
-                <DialogContent sx={{ p: 0 }}>
-                    <Box component="img" src={photo.url} alt={photo.title}
-                        sx={{ width: '100%', maxHeight: 480, objectFit: 'cover', display: 'block' }}
-                    />
-                    <Box sx={{ px: 3, py: 2 }}>
-                        <Typography variant="body1" color="text.primary" sx={{ mb: 1 }}>
-                            {photo.description}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                            Posted on {format(new Date(photo.createdAt), 'MMMM d, yyyy')}
-                        </Typography>
-                    </Box>
-                </DialogContent>
-
-                <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'space-between' }}>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Tooltip title="Move to archive">
-                            <IconButton
-                                size="small"
-                                color="warning"
-                                onClick={() => setConfirmArchive(true)}
-                                disabled={archiving || !photo.isPublished}
-                            >
-                                <ArchiveOutlined fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Delete post">
-                            <IconButton size="small" color="error" onClick={() => setConfirmDelete(true)} disabled={deleting}>
-                                <DeleteOutlined fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                    </Box>
-                    <Button
-                        variant="outlined" color="inherit" size="small"
-                        startIcon={<EditOutlined fontSize="small" />}
-                        onClick={() => { onClose(); onEdit(photo); }}
-                        sx={{ textTransform: 'none' }}
-                    >
-                        Edit post
-                    </Button>
-                </DialogActions>
-            </Dialog>
-
-            <ConfirmDialog
-                open={confirmArchive}
-                title="Move to archive?"
-                description="This post will be unpublished and moved to your archive. You can restore it later."
-                confirmColor="warning"
-                onConfirm={() => moveToArchive(photo.id, { onSuccess: onClose })}
-                onClose={() => setConfirmArchive(false)}
-            />
-            <ConfirmDialog
-                open={confirmDelete}
-                title="Delete post?"
-                description="This post will be soft-deleted. Admins can restore it if needed."
-                confirmColor="error"
-                onConfirm={() => deletePhoto(photo.id, { onSuccess: onClose })}
-                onClose={() => setConfirmDelete(false)}
-            />
-        </>
     );
 }
 
@@ -200,7 +118,6 @@ function CreatePostDialog({ open, onClose }: { open: boolean; onClose: () => voi
         );
     };
 
-    // clear error when dialog is closed
     const handleClose = () => { setServerError(null); reset(); onClose(); };
 
     return (
@@ -411,10 +328,16 @@ export default function ProfilePage() {
     const [createOpen, setCreateOpen] = useState(false);
     const [selectedPhoto, setSelectedPhoto] = useState<any | null>(null);
     const [editPhoto, setEditPhoto] = useState<any | null>(null);
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const [confirmArchive, setConfirmArchive] = useState(false);
 
     const { user } = useAuthStore();
     const { data: posts = [] } = usePublishedPhotos();
     const { data: archived = [] } = useArchivedPhotos();
+    const { data: bookmarked = [] } = useBookmarkedPhotos();
+
+    const { mutate: deletePhoto, isPending: deleting } = useDeletePhoto();
+    const { mutate: moveToArchive, isPending: archiving } = useMoveToArchive();
 
     useEffect(() => { setMounted(true); }, []);
 
@@ -478,23 +401,53 @@ export default function ProfilePage() {
                 <Tabs value={tab} onChange={(_, v) => setTab(v)} centered sx={{ mb: 1 }}>
                     <Tab icon={<GridViewOutlined fontSize="small" />} iconPosition="start" label="Posts" sx={{ textTransform: 'none', minHeight: 48 }} />
                     <Tab icon={<ArchiveOutlined fontSize="small" />} iconPosition="start" label="Archived" sx={{ textTransform: 'none', minHeight: 48 }} />
+                    <Tab icon={<BookmarkBorderOutlined fontSize="small" />} iconPosition="start" label="Bookmarked" sx={{ textTransform: 'none', minHeight: 48 }} />
                 </Tabs>
 
                 {tab === 0 && <PhotoGrid photos={posts} onPhotoClick={setSelectedPhoto} />}
                 {tab === 1 && <PhotoGrid photos={archived} onPhotoClick={setSelectedPhoto} />}
+                {tab === 2 && (
+                    bookmarked.length === 0
+                        ? <EmptyState label="No bookmarked posts yet." />
+                        : <PhotoGrid photos={bookmarked} onPhotoClick={setSelectedPhoto} />
+                )}
             </Box>
 
             <CreatePostDialog open={createOpen} onClose={() => setCreateOpen(false)} />
 
-            <PostDetailDialog
-                photo={selectedPhoto}
-                onClose={() => setSelectedPhoto(null)}
-                onEdit={(photo) => setEditPhoto(photo)}
-            />
-
             <EditPostDialog
                 photo={editPhoto}
                 onClose={() => setEditPhoto(null)}
+            />
+
+            {/* Photo popup with owner actions (edit / archive / delete) */}
+            <PhotoPopup
+                photo={selectedPhoto}
+                onClose={() => setSelectedPhoto(null)}
+                ownerActions={{
+                    onEdit: (photo) => { setSelectedPhoto(null); setEditPhoto(photo); },
+                    onArchive: () => setConfirmArchive(true),
+                    onDelete: () => setConfirmDelete(true),
+                    archiving,
+                    deleting,
+                }}
+            />
+
+            <ConfirmDialog
+                open={confirmArchive}
+                title="Move to archive?"
+                description="This post will be unpublished and moved to your archive. You can restore it later."
+                confirmColor="warning"
+                onConfirm={() => moveToArchive(selectedPhoto!.id, { onSuccess: () => setSelectedPhoto(null) })}
+                onClose={() => setConfirmArchive(false)}
+            />
+            <ConfirmDialog
+                open={confirmDelete}
+                title="Delete post?"
+                description="This post will be soft-deleted. Admins can restore it if needed."
+                confirmColor="error"
+                onConfirm={() => deletePhoto(selectedPhoto!.id, { onSuccess: () => setSelectedPhoto(null) })}
+                onClose={() => setConfirmDelete(false)}
             />
         </Box>
     );

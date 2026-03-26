@@ -1,4 +1,5 @@
 import { api } from './axios';
+import type { Comment } from './comments.api';
 
 export interface Photo {
     id: number;
@@ -13,6 +14,10 @@ export interface Photo {
         username: string;
         email: string;
     };
+    likeCount?: number;
+    hasLiked?: boolean;
+    isSaved?: boolean;
+    comments?: Comment[];
 }
 
 export const photosApi = {

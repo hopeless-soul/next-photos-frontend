@@ -1,6 +1,7 @@
 'use client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { photosApi } from '@/lib/api/photos.api';
+import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { useAuthStore } from '@/store/auth.store';
 
 export const usePhotos = (params?: { published?: boolean; authorId?: number }) => {
@@ -58,5 +59,14 @@ export const useMoveToArchive = () => {
     return useMutation({
         mutationFn: (id: number) => photosApi.update(id, { isPublished: false }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['photos', user?.id] }),
+    });
+};
+
+export const useBookmarkedPhotos = () => {
+    const { user } = useAuthStore();
+    return useQuery({
+        queryKey: ['bookmarks', user?.id],
+        queryFn: bookmarksApi.getAll,
+        enabled: !!user,
     });
 };

@@ -2,21 +2,18 @@
 'use client';
 import {
     Box, Typography, Avatar, Divider,
-    Grid, Card, CardMedia, Tabs, Tab,
-    Skeleton, Stack,
-    Dialog,
-    DialogTitle,
-    IconButton,
-    DialogContent,
+    Grid, Tabs, Tab,
+    Skeleton,
 } from '@mui/material';
-import { CloseOutlined, GridViewOutlined } from '@mui/icons-material';
+import { GridViewOutlined } from '@mui/icons-material';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import Navbar from '@/components/layout/navbar';
 import { usersApi } from '@/lib/api/users.api';
-import { photosApi } from '@/lib/api/photos.api';
+import { photosApi, Photo } from '@/lib/api/photos.api';
 import { format } from 'date-fns';
+import PhotoPopup from '@/components/PhotoPopup';
 
 function ProfileSkeleton() {
     return (
@@ -40,61 +37,10 @@ function ProfileSkeleton() {
     );
 }
 
-function PublicPostDialog({
-    photo,
-    onClose,
-}: {
-    photo: any | null;
-    onClose: () => void;
-}) {
-    if (!photo) return null;
-
-    return (
-        <Dialog open={!!photo} onClose={onClose} maxWidth="md" fullWidth>
-            <DialogTitle
-                sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", pb: 1 }}
-            >
-                <Typography variant="h6" fontWeight={600}>
-                    {photo.title}
-                </Typography>
-
-                <IconButton size="small" onClick={onClose}>
-                    <CloseOutlined fontSize="small" />
-                </IconButton>
-            </DialogTitle>
-
-            <DialogContent sx={{ p: 0 }}>
-                <Box
-                    component="img"
-                    src={photo.url}
-                    alt={photo.title}
-                    sx={{
-                        width: "100%",
-                        maxHeight: 480,
-                        objectFit: "cover",
-                        display: "block",
-                    }}
-                />
-
-                <Box sx={{ px: 3, py: 2 }}>
-                    <Typography variant="body1" sx={{ mb: 1 }}>
-                        {photo.description}
-                    </Typography>
-
-                    <Typography variant="caption" color="text.secondary">
-                        Posted on {format(new Date(photo.createdAt), "MMMM d, yyyy")}
-                    </Typography>
-                </Box>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 export default function PublicProfilePage() {
     const { username } = useParams<{ username: string }>();
     const [tab, setTab] = useState(0);
-
-    const [selectedPhoto, setSelectedPhoto] = useState<any | null>(null);
+    const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
 
     const { data: user, isLoading: loadingUser } = useQuery({
         queryKey: ['public-profile', username],
@@ -197,7 +143,7 @@ export default function PublicProfilePage() {
                 )}
             </Box>
 
-            <PublicPostDialog
+            <PhotoPopup
                 photo={selectedPhoto}
                 onClose={() => setSelectedPhoto(null)}
             />
