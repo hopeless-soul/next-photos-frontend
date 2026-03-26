@@ -20,6 +20,7 @@ import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { commentsApi } from '@/lib/api/comments.api';
 import NextLink from 'next/link';
 import { Link } from '@mui/material';
+import UserAvatar from '@/components/UserAvatar';
 
 interface PhotoPopupProps {
     photo: Photo | null;
@@ -208,12 +209,12 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                             onClick={onClose}
                             sx={{ flexShrink: 0 }}
                         >
-                            <Avatar
-                                src={photo.author?.avatarUrl ?? undefined}
-                                sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 13, fontWeight: 700 }}
-                            >
-                                {photo.author?.username?.[0].toUpperCase()}
-                            </Avatar>
+                            <UserAvatar
+                                username={photo.author?.username}
+                                avatarUrl={photo.author?.avatarUrl}
+                                size={32}
+                                fontSize={13}
+                            />
                         </Link>
                         <Typography variant="body2" fontWeight={700} noWrap>
                             {photo.author?.username}
@@ -264,12 +265,13 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                 <Box sx={{ flex: 1, overflowY: 'auto', px: 2, py: 1.5 }}>
                     {/* Photo caption block */}
                     <Box sx={{ display: 'flex', gap: 1.5, mb: 2 }}>
-                        <Avatar
-                            src={photo.author?.avatarUrl ?? undefined}
-                            sx={{ width: 28, height: 28, bgcolor: 'primary.main', fontSize: 12, fontWeight: 700, flexShrink: 0, mt: 0.25 }}
-                        >
-                            {photo.author?.username?.[0].toUpperCase()}
-                        </Avatar>
+                        <UserAvatar
+                            username={photo.author?.username}
+                            avatarUrl={photo.author?.avatarUrl}
+                            size={28}
+                            fontSize={12}
+                            sx={{ flexShrink: 0, mt: 0.25 }}
+                        />
                         <Box sx={{ minWidth: 0 }}>
                             <Typography variant="caption" fontWeight={700} component="span" sx={{ mr: 0.75 }}>
                                 {photo.author?.username}

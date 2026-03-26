@@ -1,6 +1,6 @@
 'use client';
 import {
-    Box, Typography, Avatar, Card, CardMedia, CardContent,
+    Box, Typography, Card, CardMedia, CardContent,
     CardActions, IconButton, Skeleton, Divider, Tooltip, Stack,
 } from '@mui/material';
 import {
@@ -22,6 +22,7 @@ import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import NextLink from 'next/link';
 import { Link } from '@mui/material';
 import PhotoPopup from '@/components/PhotoPopup';
+import UserAvatar from '@/components/UserAvatar';
 
 function useFeedPhotos() {
     return useQuery({
@@ -100,12 +101,12 @@ function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (ph
                         underline="hover"
                         color="inherit"
                     >
-                        <Avatar
-                            src={photo.author?.avatarUrl ?? undefined}
-                            sx={{ width: 36, height: 36, bgcolor: 'primary.main', fontSize: 14, fontWeight: 700 }}
-                        >
-                            {photo.author?.username?.[0].toUpperCase()}
-                        </Avatar>
+                        <UserAvatar
+                            username={photo.author?.username}
+                            avatarUrl={photo.author?.avatarUrl}
+                            size={36}
+                            fontSize={14}
+                        />
                     </Link>
                     <Box>
                         <Typography variant="body2" fontWeight={600} lineHeight={1.2}>
@@ -218,6 +219,8 @@ export default function FeedPage() {
     const router = useRouter();
     const { data: photos = [], isLoading } = useFeedPhotos();
     const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+
+    console.log(photos)
 
     useEffect(() => { setMounted(true); }, []);
 
