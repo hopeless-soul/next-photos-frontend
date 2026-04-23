@@ -49,7 +49,7 @@ export default function SettingsPage() {
         mutationFn: (data: any) => usersApi.updateMe(data),
         onSuccess: (updated) => {
             qc.invalidateQueries({ queryKey: ['me'] });
-            if (token) setAuth({ ...updated, id: updated.id }, token);
+            if (token) setAuth({ ...updated, id: String(updated.id), lastSeen: null }, token);
         },
     });
 

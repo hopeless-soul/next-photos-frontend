@@ -4,7 +4,7 @@ import { photosApi } from '@/lib/api/photos.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 import { useAuthStore } from '@/store/auth.store';
 
-export const usePhotos = (params?: { published?: boolean; authorId?: number }) => {
+export const usePhotos = (params?: { published?: boolean; authorId?: string }) => {
     const { user } = useAuthStore();  // ← include user id in cache key
 
     return useQuery({

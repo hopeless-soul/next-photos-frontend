@@ -22,7 +22,7 @@ export interface Photo {
 }
 
 export const photosApi = {
-    getAll: (params?: { published?: boolean; authorId?: number }) => api.get<Photo[]>('/photos', { params }).then(r => r.data),
+    getAll: (params?: { published?: boolean; authorId?: string }) => api.get<Photo[]>('/photos', { params }).then(r => r.data),
     getOne: (id: number) => api.get<Photo>(`/photos/${id}`).then(r => r.data),
     create: (data: any) => api.post<Photo>('/photos', data).then(r => r.data),
     update: (id: number, data: any) => api.patch<Photo>(`/photos/${id}`, data).then(r => r.data),

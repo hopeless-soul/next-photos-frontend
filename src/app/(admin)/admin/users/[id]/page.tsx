@@ -35,7 +35,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function AdminUserEditPage() {
     const { id } = useParams<{ id: string }>();
-    const userId = Number(id);
+    const userId = id;
     const router = useRouter();
     const qc = useQueryClient();
 

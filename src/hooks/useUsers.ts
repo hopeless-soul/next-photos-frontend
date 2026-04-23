@@ -22,7 +22,7 @@ export const useUsers = (params?: QueryUserParams) =>
 export const useUpdateUser = () => {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: ({ id, data }: { id: number; data: any }) => usersApi.update(id, data),
+        mutationFn: ({ id, data }: { id: string; data: any }) => usersApi.update(id, data),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
     });
 };

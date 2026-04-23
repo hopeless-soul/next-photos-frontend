@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { LoginFormData, RegisterFormData } from '@/lib/validators/auth.schema';
 
 interface JwtPayload {
-    sub: number;
+    userId: string;
     email: string;
     username: string;
     roles: string[];
@@ -25,10 +25,11 @@ export const useLogin = () => {
 
             setAuth(
                 {
-                    id: payload.sub,
+                    id: payload.userId,
                     email: payload.email,
                     username: payload.username,
                     roles: payload.roles,
+                    lastSeen: null,
                 },
                 token,
             );
@@ -44,8 +45,8 @@ export const useRegister = () => {
 
     return useMutation({
         mutationFn: async (data: RegisterFormData) => {
-            await authApi.register(data);                         // POST /users — no token returned
-            return authApi.login({                                // POST /auth/login — get token
+            await authApi.register(data);
+            return authApi.login({
                 email: data.email,
                 password: data.password,
             }).then(r => r.data);
@@ -56,10 +57,11 @@ export const useRegister = () => {
 
             setAuth(
                 {
-                    id: payload.sub,
+                    id: payload.userId,
                     email: payload.email,
                     username: payload.username,
                     roles: payload.roles,
+                    lastSeen: null,
                 },
                 token,
             );

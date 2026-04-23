@@ -312,7 +312,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                                 </Typography>
                             )
                             : comments.map(comment => {
-                                const isOwn = comment.authorId === user?.id;
+                                const isOwn = String(comment.authorId) === user?.id;
                                 // Real username for fetching the avatar (undefined → no fetch).
                                 const fetchUsername = isOwn
                                     ? user?.username
