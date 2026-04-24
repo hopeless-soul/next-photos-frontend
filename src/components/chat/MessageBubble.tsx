@@ -212,7 +212,7 @@ export default function MessageBubble({
             <Box
               sx={{
                 bgcolor: isOwn ? 'primary.main' : 'rgba(255,255,255,0.07)',
-                color: isOwn ? '#fff' : 'text.primary',
+                color: isOwn ? '#141414' : 'text.primary',
                 borderRadius: '12px',
                 px: 1.75,
                 py: 0.875,

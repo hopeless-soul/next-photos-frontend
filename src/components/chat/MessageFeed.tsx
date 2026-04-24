@@ -8,6 +8,7 @@ import Skeleton from '@mui/material/Skeleton';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
 import { formatDateSeparator, isSameDay, withinGroupWindow } from '@/lib/chat/chat-time';
 import MessageBubble from './MessageBubble';
+import SystemMessage from './SystemMessage';
 import type { Message, Conversation } from '@/lib/chat/chat.types';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore, selectMessages } from '@/store/chat.store';
@@ -45,17 +46,32 @@ function buildRows(messages: Message[], currentUserId: string): Row[] {
     const prev = sorted[i - 1];
     const next = sorted[i + 1];
 
+    // System messages are never grouped
+    if (msg.type === 'system') {
+      rows.push({
+        message: msg,
+        isOwn: false,
+        isFirstInGroup: true,
+        isLastInGroup: true,
+        showDateSep: !prev || !isSameDay(prev.createdAt, msg.createdAt),
+      });
+      continue;
+    }
+
     const isOwn = authorId(msg) === currentUserId;
     const showDateSep = !prev || !isSameDay(prev.createdAt, msg.createdAt);
 
+    // Don't group with system messages
     const samePrev =
       !!prev &&
+      prev.type !== 'system' &&
       authorId(prev) === authorId(msg) &&
       withinGroupWindow(prev.createdAt, msg.createdAt) &&
       isSameDay(prev.createdAt, msg.createdAt);
 
     const sameNext =
       !!next &&
+      next.type !== 'system' &&
       authorId(next) === authorId(msg) &&
       withinGroupWindow(msg.createdAt, next.createdAt) &&
       isSameDay(msg.createdAt, next.createdAt);
@@ -247,17 +263,21 @@ export default function MessageFeed({ conversation, onReply }: Props) {
               </Box>
             )}
 
-            <MessageBubble
-              message={message}
-              conversationId={conversation.id}
-              isOwn={isOwn}
-              showAvatar={!isOwn && isLastInGroup}
-              showAuthor={isGroup && isFirstInGroup}
-              isGroup={isGroup}
-              canDeleteOthers={isGroup && isAdminOrOwner}
-              onReply={onReply ?? (() => {})}
-              authorMap={authorMap}
-            />
+            {message.type === 'system' ? (
+              <SystemMessage message={message} authorMap={authorMap} />
+            ) : (
+              <MessageBubble
+                message={message}
+                conversationId={conversation.id}
+                isOwn={isOwn}
+                showAvatar={!isOwn && isLastInGroup}
+                showAuthor={isGroup && isFirstInGroup}
+                isGroup={isGroup}
+                canDeleteOthers={isGroup && isAdminOrOwner}
+                onReply={onReply ?? (() => {})}
+                authorMap={authorMap}
+              />
+            )}
           </Box>
         ))}
 

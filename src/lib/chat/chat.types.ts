@@ -31,17 +31,26 @@ export interface Conversation {
   updatedAt: string;
 }
 
+export type MessageType = 'user' | 'system';
+export type SystemEventType = 'participant_added' | 'participant_removed' | 'participant_left' | 'conversation_renamed' | 'conversation_avatar_changed';
+
 export interface Message {
   id: string;
   conversationId: string;
+  type: MessageType;
   authorId: string;
   author: Pick<User, 'id' | 'username' | 'avatarUrl'>;
   content: string;
-  replyToMessageId: string | null;
+  replyToId: string | null;
   replyTo: Pick<Message, 'id' | 'content' | 'authorId' | 'author'> | null;
   editedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
+  updatedAt: string;
+  version: number;
+  // System message fields
+  systemEvent: SystemEventType | null;
+  eventData: Record<string, any> | null;
 }
 
 export interface MessagePage {

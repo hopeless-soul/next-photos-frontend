@@ -107,25 +107,25 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
       <Divider />
       <InviteParticipantsDialog open={inviteOpen} conversation={conversation} onClose={() => setInviteOpen(false)} />
       <List disablePadding sx={{ overflowY: 'auto', flex: 1 }}>
-        {validParticipants.map((p, idx) => (
+        {validParticipants.sort((a, b) => a.user.username.localeCompare(b.user.username)).map((p, idx) => (
           <ListItem
             key={`${conversation.id}-${p.user.id}-${idx}`}
             disableGutters
             sx={{ px: 1.5, py: 0.75 }}
-            secondaryAction={
-              canManage && p.user.id !== currentUserId ? (
-                <Tooltip title="Remove">
-                  <IconButton
-                    size="small"
-                    edge="end"
-                    onClick={() => handleRemove(p.user.id)}
-                    sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
-                  >
-                    <PersonRemoveOutlined sx={{ fontSize: 15 }} />
-                  </IconButton>
-                </Tooltip>
-              ) : undefined
-            }
+            // secondaryAction={
+            //   canManage && p.user.id !== currentUserId ? (
+            //     <Tooltip title="Remove">
+            //       <IconButton
+            //         size="small"
+            //         edge="end"
+            //         onClick={() => handleRemove(p.user.id)}
+            //         sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
+            //       >
+            //         <PersonRemoveOutlined sx={{ fontSize: 15 }} />
+            //       </IconButton>
+            //     </Tooltip>
+            //   ) : undefined
+            // }
           >
             <ListItemAvatar sx={{ minWidth: 44 }}>
               <Box sx={{ position: 'relative', display: 'inline-block' }}>
