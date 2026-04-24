@@ -16,6 +16,7 @@ import ReplyPreview from './ReplyPreview';
 import type { Message } from '@/lib/chat/chat.types';
 import { useChatStore } from '@/store/chat.store';
 import { editMessage, deleteMessage } from '@/lib/api/chat.api';
+import UserAvatar from '../UserAvatar';
 
 interface Props {
   message: Message;
@@ -73,7 +74,7 @@ export default function MessageBubble({
 
   const isDeleted = Boolean(message.deletedAt);
   const avatarColor = getAvatarColor(message.author.username);
-  const bubbleIndent = AVATAR_SIZE + ROW_GAP;
+  const bubbleIndent = AVATAR_SIZE + ROW_GAP + 5;
 
   async function handleEdit() {
     const trimmed = editContent.trim();
@@ -98,6 +99,9 @@ export default function MessageBubble({
       setError('Failed to delete message.');
     }
   }
+
+  console.log("message: ", message);
+  
 
   return (
     <Box
@@ -136,19 +140,16 @@ export default function MessageBubble({
         }}
       >
         {/* Avatar slot */}
-        <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }}>
+        <Box sx={{ width: isOwn ? 0 : AVATAR_SIZE, flexShrink: 0 }}>
           {showAvatar && !isOwn && (
-            <Avatar
-              sx={{
-                width: AVATAR_SIZE,
-                height: AVATAR_SIZE,
-                bgcolor: avatarColor,
-                fontSize: '0.7rem',
-                fontWeight: 700,
-              }}
-            >
-              {getInitials(message.author.username)}
-            </Avatar>
+            <UserAvatar
+              username={message.author.username}
+              avatarUrl={message.author.avatarUrl}
+              size={AVATAR_SIZE}
+              fontSize={'0.7rem'}
+              fontWeight={700}
+              bgcolor={avatarColor}
+            />
           )}
         </Box>
 
@@ -205,7 +206,7 @@ export default function MessageBubble({
             {message.replyTo && (
               <Box sx={{ mb: 0.5, opacity: 0.8 }}>
                 <ReplyPreview
-                  authorName={authorMap[message.replyTo.authorId] ?? message.replyTo.authorId}
+                  authorName={message.replyTo.author.username}
                   content={message.replyTo.content}
                 />
               </Box>
@@ -237,10 +238,11 @@ export default function MessageBubble({
           <Box
             sx={{
               position: 'absolute',
-              top: -32,
+              // top: -32,
+              bottom: -16,
               ...(isOwn
-                ? { left: AVATAR_SIZE + ROW_GAP }
-                : { right: AVATAR_SIZE + ROW_GAP }),
+                ? { left: -88+8 }
+                : { right: -16 }),
               display: 'flex',
               alignItems: 'center',
               gap: 0.25,

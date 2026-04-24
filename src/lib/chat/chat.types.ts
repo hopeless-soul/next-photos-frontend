@@ -35,10 +35,10 @@ export interface Message {
   id: string;
   conversationId: string;
   authorId: string;
-  author: Pick<User, 'id' | 'username'>;
+  author: Pick<User, 'id' | 'username' | 'avatarUrl'>;
   content: string;
   replyToMessageId: string | null;
-  replyTo: Pick<Message, 'id' | 'content' | 'authorId'> | null;
+  replyTo: Pick<Message, 'id' | 'content' | 'authorId' | 'author'> | null;
   editedAt: string | null;
   deletedAt: string | null;
   createdAt: string;

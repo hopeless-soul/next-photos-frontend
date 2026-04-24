@@ -17,6 +17,7 @@ interface UserAvatarProps {
     sx?: SxProps;
     fontSize?: number | string;
     fontWeight?: number;
+    bgcolor?: string;
 }
 
 /**
@@ -36,6 +37,7 @@ export default function UserAvatar({
     sx,
     fontSize,
     fontWeight = 700,
+    bgcolor
 }: UserAvatarProps) {
     const { data: profile } = useQuery({
         queryKey: ['public-profile', username],
@@ -54,7 +56,7 @@ export default function UserAvatar({
             sx={{
                 width: size,
                 height: size,
-                bgcolor: 'primary.main',
+                bgcolor: bgcolor ?? 'primary.main',
                 fontSize: fontSize ?? Math.round(size * 0.44),
                 fontWeight,
                 ...sx,
