@@ -50,7 +50,7 @@ export const sendMessage = (
 ): Promise<Message> =>
   api.post<Message>(`/conversations/${conversationId}/messages`, {
     content,
-    ...(replyToId ? { replyToId } : {}),
+    ...(replyToId ? { replyToMessageId: replyToId } : {}),
   }).then(r => r.data);
 
 export const editMessage = (
