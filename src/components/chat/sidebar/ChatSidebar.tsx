@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -17,22 +18,17 @@ import { useChatStore, selectConversations } from '@/store/chat.store';
 import { useConversations } from '@/hooks/useConversations';
 import ConversationItem from './ConversationItem';
 import UserAvatar from '../../UserAvatar';
+import NewConversationDialog from '../dialogs/NewConversationDialog';
 
 export default function ChatSidebar() {
   const pathname = usePathname();
   const { user } = useAuthStore();
 
-  console.log("user: ", user);
-  
-
   const { isLoading } = useConversations();
   const conversations = useChatStore(selectConversations);
+  const [newConvOpen, setNewConvOpen] = useState(false);
 
   const activeId = pathname.startsWith('/chat/') ? pathname.split('/')[2] : null;
-
-  const initials = user?.username
-    ? user.username.slice(0, 2).toUpperCase()
-    : '?';
 
   return (
     <Box
@@ -63,7 +59,7 @@ export default function ChatSidebar() {
           </Typography>
         </Box>
         <Tooltip title="New conversation">
-          <IconButton size="small" onClick={() => { /* TODO: open new conversation dialog */ }}>
+          <IconButton size="small" onClick={() => setNewConvOpen(true)}>
             <AddCommentOutlined fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -134,6 +130,11 @@ export default function ChatSidebar() {
           </IconButton>
         </Tooltip>
       </Box>
+      <NewConversationDialog
+        open={newConvOpen}
+        onClose={() => setNewConvOpen(false)}
+        currentUserId={user?.id ?? ''}
+      />
     </Box>
   );
 }

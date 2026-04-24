@@ -1,14 +1,17 @@
 'use client';
 
-import { useRef, useMemo, useState } from 'react';
+import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Chip from '@mui/material/Chip';
 import Skeleton from '@mui/material/Skeleton';
+import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
 import { formatDateSeparator, isSameDay, withinGroupWindow } from '@/lib/chat/chat-time';
 import MessageBubble from './MessageBubble';
 import type { Message, Conversation } from '@/lib/chat/chat.types';
 import { useAuthStore } from '@/store/auth.store';
+import { useChatStore, selectMessages } from '@/store/chat.store';
+import { getMessages } from '@/lib/api/chat.api';
 
 interface Props {
   conversation: Conversation;
@@ -95,14 +98,21 @@ function MessageFeedSkeleton() {
 }
 
 export default function MessageFeed({ conversation, onReply }: Props) {
-  // TODO: replace with your API hook — fetch messages for conversation.id
-  const [loading] = useState(true);
-  const [messages] = useState<Message[]>([]);
-
   const currentUserId = useAuthStore.getState().user?.id ?? '';
+
+  const { items, nextCursor, loading } = useChatStore(selectMessages(conversation.id));
+  const initMessages = useChatStore((s) => s.initMessages);
+  const prependMessages = useChatStore((s) => s.prependMessages);
+  const setMessagesLoading = useChatStore((s) => s.setMessagesLoading);
+  const setError = useChatStore((s) => s.setError);
 
   const feedRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const isFetching = useRef(false);
+  const initialScrollDone = useRef(false);
+
+  const [showNewMessages, setShowNewMessages] = useState(false);
+  const isAtBottom = useRef(true);
 
   const isGroup = conversation.type === 'group';
 
@@ -116,60 +126,168 @@ export default function MessageFeed({ conversation, onReply }: Props) {
     for (const p of conversation.participants) {
       map[p.userId] = p.user?.username ?? 'Unknown';
     }
-    for (const m of messages) {
+    for (const m of items) {
       map[m.author.id] = m.author.username;
     }
     return map;
-  }, [conversation.participants, messages]);
+  }, [conversation.participants, items]);
 
   const rows = useMemo(
-    () => (currentUserId ? buildRows(messages, currentUserId) : []),
-    [messages, currentUserId]
+    () => (currentUserId ? buildRows(items, currentUserId) : []),
+    [items, currentUserId]
   );
 
-  if (loading) {
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
+    bottomRef.current?.scrollIntoView({ behavior });
+  }, []);
+
+  // Initial load
+  useEffect(() => {
+    if (items.length > 0) {
+      if (!initialScrollDone.current) {
+        initialScrollDone.current = true;
+        requestAnimationFrame(() => scrollToBottom());
+      }
+      return;
+    }
+
+    setMessagesLoading(conversation.id, true);
+    getMessages(conversation.id)
+      .then(({ data, nextCursor: cursor }) => {
+        const sorted = [...data].reverse();
+        initMessages(conversation.id, sorted, cursor);
+        initialScrollDone.current = true;
+        requestAnimationFrame(() => scrollToBottom());
+      })
+      .catch(() => setError('Failed to load messages.'));
+    // Zustand actions are stable refs — intentionally omitted from deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation.id]);
+
+  // New message appended — auto-scroll or show chip
+  const prevItemCount = useRef(items.length);
+  useEffect(() => {
+    const added = items.length - prevItemCount.current;
+    prevItemCount.current = items.length;
+
+    if (added <= 0 || !initialScrollDone.current) return;
+
+    if (isAtBottom.current) {
+      requestAnimationFrame(() => scrollToBottom('smooth'));
+    } else {
+      setShowNewMessages(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length]);
+
+  const handleScroll = useCallback(() => {
+    const el = feedRef.current;
+    if (!el) return;
+
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+    isAtBottom.current = atBottom;
+    if (atBottom) setShowNewMessages(false);
+
+    // Load older messages when near the top
+    if (el.scrollTop < 80 && nextCursor && !isFetching.current && !loading) {
+      isFetching.current = true;
+      const prevHeight = el.scrollHeight;
+
+      setMessagesLoading(conversation.id, true);
+      getMessages(conversation.id, nextCursor)
+        .then(({ data, nextCursor: cursor }) => {
+          const sorted = [...data].reverse();
+          prependMessages(conversation.id, sorted, cursor);
+          requestAnimationFrame(() => {
+            if (feedRef.current) {
+              feedRef.current.scrollTop = feedRef.current.scrollHeight - prevHeight;
+            }
+          });
+        })
+        .catch(() => setError('Failed to load older messages.'))
+        .finally(() => { isFetching.current = false; });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation.id, nextCursor, loading]);
+
+  if (loading && items.length === 0) {
     return <MessageFeedSkeleton />;
   }
 
   return (
-    <Box
-      ref={feedRef}
-      sx={{
-        flex: 1,
-        overflowY: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        py: 1.5,
-      }}
-    >
-      {rows.map(({ message, isOwn, isLastInGroup, isFirstInGroup, showDateSep }) => (
-        <Box key={message.id}>
-          {showDateSep && (
-            <Box sx={{ display: 'flex', alignItems: 'center', px: 2, py: 1 }}>
-              <Divider sx={{ flex: 1 }} />
-              <Chip
-                label={formatDateSeparator(message.createdAt)}
-                size="small"
-                sx={{ mx: 1 }}
-              />
-              <Divider sx={{ flex: 1 }} />
-            </Box>
-          )}
+    <Box sx={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box
+        ref={feedRef}
+        onScroll={handleScroll}
+        sx={{
+          flex: 1,
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          py: 1.5,
+        }}
+      >
+        {loading && items.length > 0 && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
+            <Skeleton variant="rectangular" width={120} height={20} sx={{ borderRadius: 1 }} />
+          </Box>
+        )}
 
-          <MessageBubble
-            message={message}
-            isOwn={isOwn}
-            showAvatar={!isOwn && isLastInGroup}
-            showAuthor={isGroup && isFirstInGroup}
-            isGroup={isGroup}
-            canDeleteOthers={isGroup && isAdminOrOwner}
-            onReply={onReply ?? (() => {})}
-            authorMap={authorMap}
+        {rows.map(({ message, isOwn, isLastInGroup, isFirstInGroup, showDateSep }) => (
+          <Box key={message.id}>
+            {showDateSep && (
+              <Box sx={{ display: 'flex', alignItems: 'center', px: 2, py: 1 }}>
+                <Divider sx={{ flex: 1 }} />
+                <Chip
+                  label={formatDateSeparator(message.createdAt)}
+                  size="small"
+                  sx={{ mx: 1 }}
+                />
+                <Divider sx={{ flex: 1 }} />
+              </Box>
+            )}
+
+            <MessageBubble
+              message={message}
+              conversationId={conversation.id}
+              isOwn={isOwn}
+              showAvatar={!isOwn && isLastInGroup}
+              showAuthor={isGroup && isFirstInGroup}
+              isGroup={isGroup}
+              canDeleteOthers={isGroup && isAdminOrOwner}
+              onReply={onReply ?? (() => {})}
+              authorMap={authorMap}
+            />
+          </Box>
+        ))}
+
+        <div ref={bottomRef} />
+      </Box>
+
+      {/* New messages chip */}
+      {showNewMessages && (
+        <Box
+          sx={{
+            position: 'absolute',
+            bottom: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 10,
+          }}
+        >
+          <Chip
+            icon={<KeyboardArrowDownOutlined />}
+            label="New messages"
+            color="primary"
+            size="small"
+            onClick={() => {
+              setShowNewMessages(false);
+              scrollToBottom('smooth');
+            }}
+            sx={{ cursor: 'pointer', boxShadow: 3 }}
           />
         </Box>
-      ))}
-
-      <div ref={bottomRef} />
+      )}
     </Box>
   );
 }

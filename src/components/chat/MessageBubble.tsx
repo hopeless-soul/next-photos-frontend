@@ -14,9 +14,12 @@ import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import { formatMessageTime } from '@/lib/chat/chat-time';
 import ReplyPreview from './ReplyPreview';
 import type { Message } from '@/lib/chat/chat.types';
+import { useChatStore } from '@/store/chat.store';
+import { editMessage, deleteMessage } from '@/lib/api/chat.api';
 
 interface Props {
   message: Message;
+  conversationId: string;
   isOwn: boolean;
   showAvatar: boolean;
   showAuthor: boolean;
@@ -51,6 +54,7 @@ const ROW_GAP = 6;
 
 export default function MessageBubble({
   message,
+  conversationId,
   isOwn,
   showAvatar,
   showAuthor,
@@ -63,21 +67,36 @@ export default function MessageBubble({
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
 
+  const updateMessage = useChatStore((s) => s.updateMessage);
+  const softDeleteMessage = useChatStore((s) => s.softDeleteMessage);
+  const setError = useChatStore((s) => s.setError);
+
   const isDeleted = Boolean(message.deletedAt);
   const avatarColor = getAvatarColor(message.author.username);
   const bubbleIndent = AVATAR_SIZE + ROW_GAP;
 
-  function handleEdit() {
-    if (!editContent.trim() || editContent === message.content) {
+  async function handleEdit() {
+    const trimmed = editContent.trim();
+    if (!trimmed || trimmed === message.content) {
       setEditing(false);
       return;
     }
-    // TODO: replace with your API hook — call edit API here
+    try {
+      const updated = await editMessage(conversationId, message.id, trimmed);
+      updateMessage(conversationId, updated);
+    } catch {
+      setError('Failed to edit message.');
+    }
     setEditing(false);
   }
 
-  function handleDelete() {
-    // TODO: replace with your API hook — call delete API here
+  async function handleDelete() {
+    try {
+      await deleteMessage(conversationId, message.id);
+      softDeleteMessage(conversationId, message.id);
+    } catch {
+      setError('Failed to delete message.');
+    }
   }
 
   return (
@@ -92,7 +111,6 @@ export default function MessageBubble({
         py: 0.2,
       }}
     >
-      {/* Author name */}
       {isGroup && showAuthor && !isOwn && !isDeleted && (
         <Typography
           variant="caption"
@@ -184,7 +202,6 @@ export default function MessageBubble({
           </Typography>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            {/* Reply preview */}
             {message.replyTo && (
               <Box sx={{ mb: 0.5, opacity: 0.8 }}>
                 <ReplyPreview
@@ -194,7 +211,6 @@ export default function MessageBubble({
               </Box>
             )}
 
-            {/* Bubble */}
             <Box
               sx={{
                 bgcolor: isOwn ? 'primary.main' : 'rgba(255,255,255,0.07)',
@@ -271,7 +287,6 @@ export default function MessageBubble({
         )}
       </Box>
 
-      {/* Timestamp */}
       {!isDeleted && (
         <Typography
           variant="caption"

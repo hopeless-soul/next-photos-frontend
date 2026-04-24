@@ -8,6 +8,8 @@ import Tooltip from '@mui/material/Tooltip';
 import SendOutlined from '@mui/icons-material/SendOutlined';
 import ReplyPreview from './ReplyPreview';
 import type { Message } from '@/lib/chat/chat.types';
+import { useChatStore } from '@/store/chat.store';
+import { sendMessage } from '@/lib/api/chat.api';
 
 interface Props {
   conversationId: string;
@@ -15,16 +17,35 @@ interface Props {
   onClearReply: () => void;
 }
 
-export default function MessageInput({ conversationId: _conversationId, replyingTo, onClearReply }: Props) {
+export default function MessageInput({ conversationId, replyingTo, onClearReply }: Props) {
   const [content, setContent] = useState('');
+  const [disabled, setDisabled] = useState(false);
 
-  const send = useCallback(() => {
+  const appendMessage = useChatStore((s) => s.appendMessage);
+  const setError = useChatStore((s) => s.setError);
+
+  const send = useCallback(async () => {
     const text = content.trim();
-    if (!text) return;
+    if (!text || disabled) return;
+
+    const replyId = replyingTo?.id;
     setContent('');
     onClearReply();
-    // TODO: replace with your API hook — call send message API here
-  }, [content, onClearReply]);
+
+    try {
+      const msg = await sendMessage(conversationId, text, replyId);
+      appendMessage(conversationId, msg);
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      if (status === 429) {
+        setDisabled(true);
+        setTimeout(() => setDisabled(false), 5000);
+      } else {
+        setError('Failed to send message.');
+        setContent(text);
+      }
+    }
+  }, [content, disabled, replyingTo, conversationId, appendMessage, setError, onClearReply]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -45,7 +66,6 @@ export default function MessageInput({ conversationId: _conversationId, replying
         flexShrink: 0,
       }}
     >
-      {/* Reply strip */}
       {replyingTo && (
         <Box sx={{ mb: 1 }}>
           <ReplyPreview
@@ -56,7 +76,6 @@ export default function MessageInput({ conversationId: _conversationId, replying
         </Box>
       )}
 
-      {/* Input row */}
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         <TextField
           variant="standard"
@@ -67,15 +86,16 @@ export default function MessageInput({ conversationId: _conversationId, replying
           value={content}
           onChange={(e) => setContent(e.target.value)}
           onKeyDown={handleKeyDown}
+          disabled={disabled}
           slotProps={{ input: { disableUnderline: true } }}
           sx={{ flex: 1 }}
         />
-        <Tooltip title="Send (Enter)">
+        <Tooltip title={disabled ? 'Slow down…' : 'Send (Enter)'}>
           <span>
             <IconButton
               color="primary"
               onClick={send}
-              disabled={!content.trim()}
+              disabled={!content.trim() || disabled}
               size="small"
             >
               <SendOutlined fontSize="small" />

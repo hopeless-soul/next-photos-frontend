@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
@@ -17,7 +18,12 @@ import Button from '@mui/material/Button';
 import MoreVertOutlined from '@mui/icons-material/MoreVertOutlined';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
-import type { Conversation, User } from '@/lib/chat/chat.types';
+import { useChatStore, selectOnline } from '@/store/chat.store';
+import { leaveConversation } from '@/lib/api/chat.api';
+import type { Conversation } from '@/lib/chat/chat.types';
+import type { User } from '@/lib/api/users.api';
+import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
+import EditGroupDialog from './dialogs/EditGroupDialog';
 
 interface Props {
   conversation: Conversation;
@@ -29,9 +35,24 @@ function getInitials(name: string): string {
   return name.split(' ').slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 }
 
+function DmStatusLabel({ userId }: { userId: string }) {
+  const online = useChatStore(selectOnline(userId));
+  return (
+    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'}>
+      {online ? 'Online' : 'Offline'}
+    </Typography>
+  );
+}
+
 export default function ConversationHeader({ conversation, currentUser, onToggleMembers }: Props) {
+  const router = useRouter();
+  const removeConversation = useChatStore((s) => s.removeConversation);
+  const setError = useChatStore((s) => s.setError);
+
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [leaveWarningOpen, setLeaveWarningOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [editGroupOpen, setEditGroupOpen] = useState(false);
 
   const myRole = conversation.participants.find((p) => p.userId === currentUser.id)?.role;
   const isAdminOrOwner = myRole === 'OWNER' || myRole === 'ADMIN';
@@ -48,10 +69,16 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
     displayName = conversation.name ?? 'Unnamed group';
   }
 
-  function doLeave() {
+  async function doLeave() {
     setLeaveWarningOpen(false);
     setAnchorEl(null);
-    // TODO: replace with your API hook — call leave conversation API here
+    try {
+      await leaveConversation(conversation.id);
+      removeConversation(conversation.id);
+      router.push('/chat');
+    } catch {
+      setError('Failed to leave conversation.');
+    }
   }
 
   function handleLeaveClick() {
@@ -77,22 +104,18 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
           flexShrink: 0,
         }}
       >
-        {/* Avatar */}
         <Box sx={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
           <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: '0.75rem', fontWeight: 600 }}>
             {isGroup ? <GroupOutlined sx={{ fontSize: 16 }} /> : getInitials(displayName)}
           </Avatar>
         </Box>
 
-        {/* Name + status */}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" fontWeight={600} noWrap>
             {displayName}
           </Typography>
           {!isGroup && otherUserId ? (
-            <Typography variant="caption" color="text.secondary">
-              Offline
-            </Typography>
+            <DmStatusLabel userId={otherUserId} />
           ) : isGroup ? (
             <Typography variant="caption" color="text.secondary">
               {conversation.participants.length} members
@@ -100,7 +123,6 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
           ) : null}
         </Box>
 
-        {/* Members panel toggle (group only) */}
         {isGroup && onToggleMembers && (
           <Tooltip title="Toggle members">
             <IconButton size="small" onClick={onToggleMembers}>
@@ -109,7 +131,6 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
           </Tooltip>
         )}
 
-        {/* Options menu */}
         <Tooltip title="Options">
           <IconButton size="small" onClick={(e) => setAnchorEl(e.currentTarget)}>
             <MoreVertOutlined fontSize="small" />
@@ -123,16 +144,13 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
         onClose={() => setAnchorEl(null)}
         slotProps={{ paper: { sx: { minWidth: 180 } } }}
       >
-        <MenuItem onClick={() => { setAnchorEl(null); /* TODO: open members dialog */ }}>
-          View members
-        </MenuItem>
         {isAdminOrOwner && isGroup && (
-          <MenuItem onClick={() => { setAnchorEl(null); /* TODO: open invite dialog */ }}>
+          <MenuItem onClick={() => { setAnchorEl(null); setInviteOpen(true); }}>
             Invite people
           </MenuItem>
         )}
         {isAdminOrOwner && isGroup && (
-          <MenuItem onClick={() => { setAnchorEl(null); /* TODO: open edit group dialog */ }}>
+          <MenuItem onClick={() => { setAnchorEl(null); setEditGroupOpen(true); }}>
             Edit group
           </MenuItem>
         )}
@@ -143,12 +161,12 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
         )}
       </Menu>
 
-      {/* Owner leave warning dialog */}
+      {/* Owner leave warning */}
       <Dialog open={leaveWarningOpen} onClose={() => setLeaveWarningOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700 }}>Leave group?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            You are the owner of this group. If you leave, ownership will not be transferred and the group will remain without an owner.
+            You are the owner of this group. If you leave, the group will remain without an owner.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -160,6 +178,22 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
           </Button>
         </DialogActions>
       </Dialog>
+
+      {isGroup && (
+        <InviteParticipantsDialog
+          open={inviteOpen}
+          conversation={conversation}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
+
+      {isGroup && (
+        <EditGroupDialog
+          open={editGroupOpen}
+          conversation={conversation}
+          onClose={() => setEditGroupOpen(false)}
+        />
+      )}
     </>
   );
 }

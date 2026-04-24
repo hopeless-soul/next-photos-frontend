@@ -9,6 +9,11 @@ import ListItemAvatar from '@mui/material/ListItemAvatar';
 import ListItemText from '@mui/material/ListItemText';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
+import { useChatStore, selectOnline } from '@/store/chat.store';
+import { removeParticipant } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
 
 interface Props {
@@ -17,8 +22,7 @@ interface Props {
 }
 
 function PresenceDot({ userId }: { userId: string }) {
-  // Presence always offline until you wire socket/API
-  const online = false;
+  const online = useChatStore(selectOnline(userId));
   return (
     <Box
       sx={{
@@ -38,8 +42,21 @@ function PresenceDot({ userId }: { userId: string }) {
 }
 
 export default function MembersPanel({ conversation, currentUserId }: Props) {
+  const setError = useChatStore((s) => s.setError);
   const { participants } = conversation;
   const validParticipants = participants.filter((p) => p.userId);
+
+  const myRole = participants.find((p) => p.userId === currentUserId)?.role;
+  const canRemove = myRole === 'OWNER' || myRole === 'ADMIN';
+
+  async function handleRemove(userId: string) {
+    try {
+      await removeParticipant(conversation.id, userId);
+      // Store update comes via socket conversation.participant_removed
+    } catch {
+      setError('Failed to remove participant.');
+    }
+  }
 
   return (
     <Box
@@ -65,7 +82,25 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
       <Divider />
       <List disablePadding sx={{ overflowY: 'auto', flex: 1 }}>
         {validParticipants.map((p, idx) => (
-          <ListItem key={`${conversation.id}-${p.userId}-${idx}`} disableGutters sx={{ px: 1.5, py: 0.75 }}>
+          <ListItem
+            key={`${conversation.id}-${p.userId}-${idx}`}
+            disableGutters
+            sx={{ px: 1.5, py: 0.75 }}
+            secondaryAction={
+              canRemove && p.userId !== currentUserId ? (
+                <Tooltip title="Remove">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    onClick={() => handleRemove(p.userId)}
+                    sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
+                  >
+                    <PersonRemoveOutlined sx={{ fontSize: 15 }} />
+                  </IconButton>
+                </Tooltip>
+              ) : undefined
+            }
+          >
             <ListItemAvatar sx={{ minWidth: 44 }}>
               <Box sx={{ position: 'relative', display: 'inline-block' }}>
                 <Avatar

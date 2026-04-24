@@ -1,10 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
+import Typography from '@mui/material/Typography';
 import { useAuthStore } from '@/store/auth.store';
-import type { AppRole, Conversation, Message, User } from '@/lib/chat/chat.types';
+import { useChatStore } from '@/store/chat.store';
+import { getConversation } from '@/lib/api/chat.api';
+import { getSocket } from '@/lib/socket/socket';
+import type { User } from '@/lib/api/users.api';
+import type { AppRole } from '@/lib/chat/chat.types';
 import ConversationHeader from './ConversationHeader';
 import MessageFeed from './MessageFeed';
 import MessageInput from './MessageInput';
@@ -18,7 +23,6 @@ function ConversationSkeleton() {
   return (
     <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-        {/* Header skeleton */}
         <Box
           sx={{
             height: 56,
@@ -37,22 +41,10 @@ function ConversationSkeleton() {
             <Skeleton variant="text" width="20%" height={13} />
           </Box>
         </Box>
-
-        {/* Messages skeleton */}
         <Box sx={{ flex: 1 }}>
           <Skeleton variant="rectangular" sx={{ height: '100%' }} />
         </Box>
-
-        {/* Input skeleton */}
-        <Box
-          sx={{
-            borderTop: '1px solid',
-            borderColor: 'divider',
-            px: 2,
-            py: 1.5,
-            flexShrink: 0,
-          }}
-        >
+        <Box sx={{ borderTop: '1px solid', borderColor: 'divider', px: 2, py: 1.5, flexShrink: 0 }}>
           <Skeleton variant="rectangular" height={36} sx={{ borderRadius: 1 }} />
         </Box>
       </Box>
@@ -61,17 +53,57 @@ function ConversationSkeleton() {
 }
 
 export default function ConversationView({ conversationId }: Props) {
-  // TODO: replace with your API hook — fetch conversation by conversationId
-  const [conversation, setConversation] = useState<Conversation | null>(null);
-  const [membersPanelOpen, setMembersPanelOpen] = useState(true);
-  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
-
   const { user } = useAuthStore();
+  const upsertConversation = useChatStore((s) => s.upsertConversation);
+  const membersPanelOpen = useChatStore((s) => s.membersPanelOpen);
+  const toggleMembersPanel = useChatStore((s) => s.toggleMembersPanel);
+  const replyingTo = useChatStore((s) => s.replyingTo);
+  const setReplyingTo = useChatStore((s) => s.setReplyingTo);
+
+  // Read live conversation directly from store — updated by fetch below and socket events
+  const conversation = useChatStore((s) =>
+    s.conversations.find((c) => c.id === conversationId) ?? null
+  );
+
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
+
   const currentUser: User | null = user
     ? { ...user, roles: user.roles as AppRole[] }
     : null;
 
-  if (!conversation || !currentUser) {
+  useEffect(() => {
+    setFetching(true);
+    setFetchError(false);
+
+    getConversation(conversationId)
+      .then((conv) => {
+        upsertConversation(conv);
+        const socket = getSocket();
+        if (socket?.connected) {
+          socket.emit('conversation:join', { conversationId: conv.id });
+        }
+      })
+      .catch(() => setFetchError(true))
+      .finally(() => setFetching(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
+
+  if (fetchError && !conversation) {
+    return (
+      <Box sx={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Typography color="text.secondary" variant="body2">
+          Could not load conversation.
+        </Typography>
+      </Box>
+    );
+  }
+
+  if ((fetching && !conversation) || !currentUser) {
+    return <ConversationSkeleton />;
+  }
+
+  if (!conversation) {
     return <ConversationSkeleton />;
   }
 
@@ -79,15 +111,14 @@ export default function ConversationView({ conversationId }: Props) {
 
   return (
     <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
-      {/* Main chat column */}
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
         <ConversationHeader
           conversation={conversation}
           currentUser={currentUser}
-          onToggleMembers={isGroup ? () => setMembersPanelOpen((p) => !p) : undefined}
+          onToggleMembers={isGroup ? toggleMembersPanel : undefined}
         />
         <MessageFeed
-          key={currentUser.id}
+          key={conversationId}
           conversation={conversation}
           onReply={setReplyingTo}
         />
@@ -98,7 +129,6 @@ export default function ConversationView({ conversationId }: Props) {
         />
       </Box>
 
-      {/* Right members panel (group only) */}
       {isGroup && membersPanelOpen && (
         <MembersPanel conversation={conversation} currentUserId={currentUser.id} />
       )}
