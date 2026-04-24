@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { disconnectSocket } from '@/lib/socket/socket';
-import ChatSidebar from '@/components/chat/ChatSidebar';
+import ChatSidebar from '@/components/chat/sidebar/ChatSidebar';
 import SocketProvider from '@/components/SocketProvider';
 
 export default function ChatLayout({ children }: { children: React.ReactNode }) {

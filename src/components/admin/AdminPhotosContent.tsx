@@ -47,7 +47,7 @@ export function AdminPhotosContent() {
         [updatePhoto]
     );
     const handleDelete = useCallback(
-        (id: number) => deletePhoto.mutate(id),
+        (id: string) => deletePhoto.mutate(id),
         [deletePhoto]
     );
 

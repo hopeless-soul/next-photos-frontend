@@ -48,7 +48,7 @@ export const useUpdatePhoto = () => {
     const qc = useQueryClient();
     const { user } = useAuthStore();
     return useMutation({
-        mutationFn: ({ id, data }: { id: number; data: any }) => photosApi.update(id, data),
+        mutationFn: ({ id, data }: { id: string; data: any }) => photosApi.update(id, data),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['photos', user?.id] }),
     });
 };
@@ -57,7 +57,7 @@ export const useMoveToArchive = () => {
     const qc = useQueryClient();
     const { user } = useAuthStore();
     return useMutation({
-        mutationFn: (id: number) => photosApi.update(id, { isPublished: false }),
+        mutationFn: (id: string) => photosApi.update(id, { isPublished: false }),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['photos', user?.id] }),
     });
 };

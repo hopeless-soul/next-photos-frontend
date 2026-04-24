@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -8,23 +7,26 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import Divider from '@mui/material/Divider';
 import List from '@mui/material/List';
-import Avatar from '@mui/material/Avatar';
 import Skeleton from '@mui/material/Skeleton';
 import AddCommentOutlined from '@mui/icons-material/AddCommentOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import ChatOutlined from '@mui/icons-material/ChatOutlined';
 import NextLink from 'next/link';
 import { useAuthStore } from '@/store/auth.store';
-import type { Conversation } from '@/lib/chat/chat.types';
+import { useChatStore, selectConversations } from '@/store/chat.store';
+import { useConversations } from '@/hooks/useConversations';
 import ConversationItem from './ConversationItem';
+import UserAvatar from '../../UserAvatar';
 
 export default function ChatSidebar() {
   const pathname = usePathname();
   const { user } = useAuthStore();
 
-  // TODO: replace with your API hook — fetch conversations list
-  const [loading] = useState(true);
-  const [conversations] = useState<Conversation[]>([]);
+  console.log("user: ", user);
+  
+
+  const { isLoading } = useConversations();
+  const conversations = useChatStore(selectConversations);
 
   const activeId = pathname.startsWith('/chat/') ? pathname.split('/')[2] : null;
 
@@ -71,7 +73,7 @@ export default function ChatSidebar() {
 
       {/* Conversation list */}
       <Box sx={{ flex: 1, overflowY: 'auto' }}>
-        {loading ? (
+        {isLoading ? (
           <Box sx={{ px: 2, py: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {[0, 1, 2].map((i) => (
               <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -117,19 +119,14 @@ export default function ChatSidebar() {
           gap: 1.5,
         }}
       >
-        <Avatar
-          sx={{
-            width: 36,
-            height: 36,
-            bgcolor: 'primary.main',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-          }}
-        >
-          {initials}
-        </Avatar>
+        <UserAvatar
+          username={user?.username}
+          avatarUrl={user?.avatarUrl}
+          size={36}
+          fontSize={14}
+        />
         <Typography variant="body2" fontWeight={600} sx={{ flex: 1 }} noWrap>
-          {user?.username ?? '—'}
+          {user?.username ?? 'Unknown'}
         </Typography>
         <Tooltip title="Settings">
           <IconButton size="small" component={NextLink} href="/settings">

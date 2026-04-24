@@ -66,6 +66,10 @@ export default function ConversationItem({ conversation, currentUserId, active }
   const otherUserId = getOtherUserId(conversation, currentUserId);
   const initials = getInitials(displayName);
 
+  console.log("conv: ", conversation);
+  console.log("current user: ", currentUserId);
+  
+
   return (
     <ListItem disablePadding>
       <ListItemButton

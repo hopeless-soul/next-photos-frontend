@@ -1,14 +1,14 @@
 import { api } from './axios';
 
 export interface CommentAuthor {
-    id: number;
+    id: string;
     username: string;
 }
 
 export interface Comment {
-    id: number;
+    id: string;
     body: string;
-    authorId: number;
+    authorId: string;
     // Populated when the backend loads the author relation on findAll.
     // Optional so existing code stays compatible if the relation is not joined.
     author?: CommentAuthor;
@@ -16,10 +16,10 @@ export interface Comment {
 }
 
 export const commentsApi = {
-    getForPhoto: (photoId: number) =>
+    getForPhoto: (photoId: string) =>
         api.get<Comment[]>(`/comments/photo/${photoId}`).then(r => r.data),
-    add: (data: { photoId: number; body: string }) =>
+    add: (data: { photoId: string; body: string }) =>
         api.post<Comment>('/comments', data).then(r => r.data),
-    remove: (id: number) =>
+    remove: (id: string) =>
         api.delete(`/comments/${id}`),
 };

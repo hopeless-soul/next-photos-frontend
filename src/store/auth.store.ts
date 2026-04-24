@@ -6,6 +6,7 @@ interface User {
     email: string;
     username: string;
     roles: string[];
+    avatarUrl?: string;
     lastSeen: string | null;
 }
 

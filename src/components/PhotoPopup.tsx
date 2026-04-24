@@ -29,8 +29,8 @@ interface PhotoPopupProps {
     /** Pass these for the owner's own profile page (edit / archive / delete) */
     ownerActions?: {
         onEdit: (photo: Photo) => void;
-        onArchive: (photoId: number) => void;
-        onDelete: (photoId: number) => void;
+        onArchive: (photoId: string) => void;
+        onDelete: (photoId: string) => void;
         archiving?: boolean;
         deleting?: boolean;
     };
@@ -139,7 +139,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     });
 
     const deleteCommentMutation = useMutation({
-        mutationFn: (id: number) => commentsApi.remove(id),
+        mutationFn: (id: string) => commentsApi.remove(id),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['comments', photo!.id] }),
     });
 
