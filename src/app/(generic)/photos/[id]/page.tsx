@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-    Box, Typography, Avatar, Divider, IconButton,
+    Box, Typography, Divider, IconButton,
     TextField, Skeleton, Tooltip, Link,
 } from '@mui/material';
 import {
@@ -39,11 +39,27 @@ export default function PhotoPreviewPage() {
         queryKey: ['photo-public', id],
         queryFn: () => photosApi.getPublicById(id),
         enabled: !!id,
-        onSuccess: (p: any) => {
-            setLiked(p.hasLiked ?? false);
-            setLikeCount(p.likeCount ?? 0);
-        },
-    } as any);
+    });
+
+    // Seed liked/likeCount from photo data once loaded
+    useEffect(() => {
+        if (photo) {
+            setLiked(photo.hasLiked ?? false);
+            setLikeCount(photo.likeCount ?? 0);
+        }
+    }, [photo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Authoritative like count (no auth required)
+    const { data: freshLikeCount } = useQuery({
+        queryKey: ['likeCount', id],
+        queryFn: () => likesApi.getLikeCount(id),
+        enabled: !!id,
+        staleTime: 30_000,
+    });
+
+    useEffect(() => {
+        if (freshLikeCount !== undefined) setLikeCount(freshLikeCount);
+    }, [freshLikeCount]);
 
     const { data: bookmarks = [] } = useQuery({
         queryKey: ['bookmarks', user?.id],
@@ -58,18 +74,19 @@ export default function PhotoPreviewPage() {
         enabled: !!id,
     });
 
-    const isSaved = !!photo && bookmarks.some((b: any) => b.id === photo.id);
+    const isSavedInCache = !!photo && bookmarks.some((b) => b.id === photo.id);
 
     const likeMutation = useMutation({
         mutationFn: (currentlyLiked: boolean) =>
             currentlyLiked ? likesApi.unlike(photo!.id) : likesApi.like(photo!.id),
         onMutate: (currentlyLiked) => {
             setLiked(!currentlyLiked);
-            setLikeCount((p) => currentlyLiked ? p - 1 : p + 1);
+            setLikeCount((c) => currentlyLiked ? c - 1 : c + 1);
+            return { wasLiked: currentlyLiked };
         },
-        onError: (_, currentlyLiked) => {
-            setLiked(currentlyLiked as boolean);
-            setLikeCount((p) => (currentlyLiked as boolean) ? p + 1 : p - 1);
+        onError: (_, __, ctx) => {
+            setLiked(ctx!.wasLiked);
+            setLikeCount((c) => ctx!.wasLiked ? c + 1 : c - 1);
         },
         onSuccess: () => qc.invalidateQueries({ queryKey: ['likeCount', photo!.id] }),
     });
@@ -79,6 +96,8 @@ export default function PhotoPreviewPage() {
             currentlySaved ? bookmarksApi.unsave(photo!.id) : bookmarksApi.save(photo!.id),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['bookmarks'] }),
     });
+
+    const isSaved = bookmarkMutation.isPending ? !bookmarkMutation.variables : isSavedInCache;
 
     const addCommentMutation = useMutation({
         mutationFn: (body: string) => commentsApi.add({ photoId: photo!.id, body }),
@@ -125,7 +144,6 @@ export default function PhotoPreviewPage() {
             <Navbar />
 
             <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', px: 2, pt: 3, pb: 6 }}>
-                {/* Back button */}
                 <IconButton onClick={() => router.back()} sx={{ mb: 1 }}>
                     <ArrowBackOutlined />
                 </IconButton>
@@ -166,7 +184,12 @@ export default function PhotoPreviewPage() {
                         <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                                 <Link component={NextLink} href={`/profile/u/${photo.author?.username}`} underline="none">
-                                    <UserAvatar username={photo.author?.username ?? ''} avatarUrl={photo.author?.avatarUrl} size={32} fontSize={13} />
+                                    <UserAvatar
+                                        username={photo.author?.username}
+                                        avatarUrl={photo.author?.avatarUrl}
+                                        size={32}
+                                        fontSize={13}
+                                    />
                                 </Link>
                                 <Typography variant="body2" fontWeight={700}>{photo.author?.username}</Typography>
                             </Box>
@@ -181,13 +204,24 @@ export default function PhotoPreviewPage() {
 
                         {/* Caption + comments */}
                         <Box sx={{ flex: 1, overflowY: 'auto', px: 2, py: 1.5 }}>
+                            {/* Caption */}
                             <Box sx={{ display: 'flex', gap: 1.5, mb: 2 }}>
-                                <UserAvatar username={photo.author?.username ?? ''} avatarUrl={photo.author?.avatarUrl} size={28} fontSize={12} sx={{ flexShrink: 0, mt: 0.25 }} />
+                                <UserAvatar
+                                    username={photo.author?.username}
+                                    avatarUrl={photo.author?.avatarUrl}
+                                    size={28}
+                                    fontSize={12}
+                                    sx={{ flexShrink: 0, mt: 0.25 }}
+                                />
                                 <Box>
-                                    <Typography variant="caption" fontWeight={700} sx={{ mr: 0.75 }}>{photo.author?.username}</Typography>
-                                    <Typography variant="caption">{photo.title}</Typography>
+                                    <Typography variant="caption" fontWeight={700} sx={{ mr: 0.75 }}>
+                                        {photo.author?.username} 
+                                    </Typography>
+                                    <Typography variant="caption">• {photo.title}</Typography>
                                     {photo.description && (
-                                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{photo.description}</Typography>
+                                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                                            {photo.description}
+                                        </Typography>
                                     )}
                                     <Typography variant="caption" color="text.disabled" display="block" sx={{ mt: 0.5 }}>
                                         {formatDistanceToNow(new Date(photo.createdAt), { addSuffix: true })}
@@ -197,20 +231,30 @@ export default function PhotoPreviewPage() {
 
                             <Divider sx={{ mb: 1.5 }} />
 
-                            {comments.map((c: any) => (
+                            {/* Comments */}
+                            {comments.map((c) => (
                                 <Box key={c.id} sx={{ display: 'flex', gap: 1.5, mb: 1.5, alignItems: 'flex-start' }}>
-                                    <Avatar sx={{ width: 28, height: 28, fontSize: 12 }}>
-                                        {c.author?.username?.[0]?.toUpperCase() ?? '?'}
-                                    </Avatar>
+                                    <UserAvatar
+                                        username={c.author?.username}
+                                        size={28}
+                                        fontSize={12}
+                                        sx={{ flexShrink: 0, mt: 0.25 }}
+                                    />
                                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                                        <Typography variant="caption" fontWeight={700} sx={{ mr: 0.75 }}>{c.author?.username}</Typography>
+                                        <Typography variant="caption" fontWeight={700} sx={{ mr: 0.75 }}>
+                                            {c.author?.username}
+                                        </Typography>
                                         <Typography variant="caption">{c.body}</Typography>
                                         <Typography variant="caption" color="text.disabled" display="block">
                                             {formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}
                                         </Typography>
                                     </Box>
-                                    {(user?.id === c.authorId) && (
-                                        <IconButton size="small" onClick={() => deleteCommentMutation.mutate(c.id)} sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}>
+                                    {user?.id === c.authorId && (
+                                        <IconButton
+                                            size="small"
+                                            onClick={() => deleteCommentMutation.mutate(c.id)}
+                                            sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
+                                        >
                                             <DeleteOutlined sx={{ fontSize: 14 }} />
                                         </IconButton>
                                     )}
@@ -220,14 +264,20 @@ export default function PhotoPreviewPage() {
 
                         <Divider />
 
-                        {/* Actions */}
+                        {/* Like + bookmark actions */}
                         <Box sx={{ px: 2, pt: 1, flexShrink: 0 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
                                 <IconButton size="small" onClick={() => likeMutation.mutate(liked)}>
-                                    {liked ? <FavoriteOutlined color="error" sx={{ fontSize: 22 }} /> : <FavoriteBorderOutlined sx={{ fontSize: 22 }} />}
+                                    {liked
+                                        ? <FavoriteOutlined color="error" sx={{ fontSize: 22 }} />
+                                        : <FavoriteBorderOutlined sx={{ fontSize: 22 }} />
+                                    }
                                 </IconButton>
                                 <IconButton size="small" onClick={() => bookmarkMutation.mutate(isSaved)}>
-                                    {isSaved ? <BookmarkOutlined sx={{ fontSize: 22 }} /> : <BookmarkBorderOutlined sx={{ fontSize: 22 }} />}
+                                    {isSaved
+                                        ? <BookmarkOutlined sx={{ fontSize: 22 }} />
+                                        : <BookmarkBorderOutlined sx={{ fontSize: 22 }} />
+                                    }
                                 </IconButton>
                             </Box>
                             <Typography variant="caption" fontWeight={700} display="block" sx={{ mb: 1 }}>
@@ -245,12 +295,19 @@ export default function PhotoPreviewPage() {
                                     value={commentBody}
                                     onChange={(e) => setCommentBody(e.target.value)}
                                     onKeyDown={(e) => {
-                                        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (commentBody.trim()) addCommentMutation.mutate(commentBody.trim()); }
+                                        if (e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            if (commentBody.trim()) addCommentMutation.mutate(commentBody.trim());
+                                        }
                                     }}
                                     variant="standard"
                                     InputProps={{ disableUnderline: true }}
                                 />
-                                <IconButton size="small" disabled={!commentBody.trim() || addCommentMutation.isPending} onClick={() => addCommentMutation.mutate(commentBody.trim())}>
+                                <IconButton
+                                    size="small"
+                                    disabled={!commentBody.trim() || addCommentMutation.isPending}
+                                    onClick={() => addCommentMutation.mutate(commentBody.trim())}
+                                >
                                     <SendOutlined sx={{ fontSize: 18 }} />
                                 </IconButton>
                             </Box>

@@ -3,6 +3,7 @@ import { devtools } from 'zustand/middleware';
 import type {
   Conversation,
   ConversationParticipant,
+  ConversationRole,
   Message,
   PresenceMap,
 } from '@/lib/chat/chat.types';
@@ -116,7 +117,9 @@ export const useChatStore = create<ChatStore>()(
               ? {
                   ...c,
                   participants: c.participants.map((p) =>
-                    p.userId === userId ? { ...p, role: role as import('@/lib/chat/chat.types').ConversationRole } : p,
+                    (p.userId === userId || p.user?.id === userId)
+                      ? { ...p, role: role as ConversationRole }
+                      : p,
                   ),
                 }
               : c,

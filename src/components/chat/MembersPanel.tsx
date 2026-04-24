@@ -157,18 +157,19 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
                   <PresenceStatusLabel userId={p.user.id} forceValue={isSelf ? true : undefined} />
                 </Box>
 
-                {/* Role chip — fades out on hover when actions are available */}
+                {/* Right slot: role chip fades out on hover, action buttons fade in */}
                 <Box
                   sx={{
+                    flexShrink: 0,
+                    ml: 0.5,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 0.5,
-                    ml: 0.5,
-                    flexShrink: 0,
+                    // Always reserve space for the chip so the row doesn't jump
+                    minWidth: (canToggleRole || canRemove) ? 52 : 'auto',
                     position: 'relative',
-                    height: 24,
                   }}
                 >
+                  {/* Role chip — always rendered so width is reserved */}
                   <Chip
                     label={p.role}
                     size="small"
@@ -176,24 +177,26 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
                     sx={{
                       fontSize: '0.6rem',
                       height: 18,
-                      position: 'absolute',
-                      right: 0,
                       opacity: showActions && (canToggleRole || canRemove) ? 0 : 1,
                       transition: 'opacity 0.15s ease',
                       pointerEvents: 'none',
                     }}
                   />
 
-                  {/* Hover action buttons */}
-                  {showActions && (
+                  {/* Hover action buttons — absolutely overlap the chip */}
+                  {(canToggleRole || canRemove) && (
                     <Box
                       sx={{
+                        position: 'absolute',
+                        inset: 0,
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: 'flex-end',
                         gap: 0.25,
-                        opacity: isHovered ? 1 : 0,
-                        transform: isHovered ? 'scale(1)' : 'scale(0.8)',
+                        opacity: showActions ? 1 : 0,
+                        transform: showActions ? 'scale(1)' : 'scale(0.8)',
                         transition: 'opacity 0.15s ease, transform 0.15s ease',
+                        pointerEvents: showActions ? 'auto' : 'none',
                       }}
                     >
                       {canToggleRole && (

@@ -57,6 +57,7 @@ export default function SystemMessage({ message, authorMap }: Props) {
           height: 24,
           '& .MuiChip-label': {
             px: 1,
+            fontStyle: 'italic',
           },
         }}
       />

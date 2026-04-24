@@ -3,20 +3,18 @@
 import {
     AppBar, Toolbar, Typography, Button, Box,
     Avatar, Menu, MenuItem, Divider, IconButton, ListItemIcon,
-    Autocomplete, TextField, CircularProgress,
 } from '@mui/material';
 import {
     PersonOutlined, AdminPanelSettingsOutlined,
     SettingsOutlined, LogoutOutlined,
     SecurityOutlined,
 } from '@mui/icons-material';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth.store';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMe } from '@/hooks/useUsers';
-import { usersApi, type User } from '@/lib/api/users.api';
 
 export default function Navbar() {
     const [mounted, setMounted] = useState(false);
@@ -25,22 +23,6 @@ export default function Navbar() {
     const router = useRouter();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const close = () => setAnchorEl(null);
-
-    const [searchQuery, setSearchQuery] = useState('');
-    const [searchResults, setSearchResults] = useState<User[]>([]);
-    const [searching, setSearching] = useState(false);
-    const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    const runSearch = useCallback((q: string) => {
-        if (searchDebounce.current) clearTimeout(searchDebounce.current);
-        if (q.length < 2) { setSearchResults([]); return; }
-        searchDebounce.current = setTimeout(async () => {
-            setSearching(true);
-            try { setSearchResults(await usersApi.search(q)); }
-            catch { setSearchResults([]); }
-            finally { setSearching(false); }
-        }, 300);
-    }, []);
 
     useEffect(() => { setMounted(true); }, []);
 
@@ -65,7 +47,6 @@ export default function Navbar() {
 
     if (!mounted) return logoOnly;
 
-    // ✅ only computed after mount — client only
     const logoHref = isLoggedIn() ? '/feed' : '/';
 
     return (
@@ -74,49 +55,6 @@ export default function Navbar() {
                 <Typography variant="h6" component={NextLink} href={logoHref} fontWeight={700} sx={{ textDecoration: 'none', color: 'text.primary' }}>
                     Photos
                 </Typography>
-
-                {isLoggedIn() && (
-                    <Autocomplete
-                        options={searchResults}
-                        loading={searching}
-                        inputValue={searchQuery}
-                        value={null}
-                        onInputChange={(_, v) => { setSearchQuery(v); runSearch(v); }}
-                        onChange={(_, u) => {
-                            if (u) { router.push(`/u/${u.username}`); setSearchQuery(''); setSearchResults([]); }
-                        }}
-                        getOptionLabel={(u) => u.username}
-                        isOptionEqualToValue={(a, b) => a.id === b.id}
-                        filterOptions={(x) => x}
-                        noOptionsText={searchQuery.length < 2 ? 'Type to search' : 'No users found'}
-                        sx={{ width: 200 }}
-                        size="small"
-                        renderOption={(props, u) => (
-                            <Box component="li" {...props} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                                <Avatar sx={{ width: 22, height: 22, fontSize: '0.6rem' }}>{u.username.slice(0, 2).toUpperCase()}</Avatar>
-                                <Typography variant="body2">{u.username}</Typography>
-                            </Box>
-                        )}
-                        renderInput={(params) => (
-                            <TextField
-                                {...params}
-                                placeholder="Find user..."
-                                size="small"
-                                slotProps={{
-                                    input: {
-                                        ...params.InputProps,
-                                        endAdornment: (
-                                            <>
-                                                {searching && <CircularProgress size={14} />}
-                                                {params.InputProps.endAdornment}
-                                            </>
-                                        ),
-                                    },
-                                }}
-                            />
-                        )}
-                    />
-                )}
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {isLoggedIn() ? (

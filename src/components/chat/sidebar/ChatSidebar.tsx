@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
@@ -19,10 +19,12 @@ import { useConversations } from '@/hooks/useConversations';
 import ConversationItem from './ConversationItem';
 import UserAvatar from '../../UserAvatar';
 import NewConversationDialog from '../dialogs/NewConversationDialog';
+import { ArrowBackIosOutlined, ArrowBackOutlined } from '@mui/icons-material';
 
 export default function ChatSidebar() {
   const pathname = usePathname();
   const { user } = useAuthStore();
+  const router = useRouter();
 
   const { isLoading } = useConversations();
   const conversations = useChatStore(selectConversations);
@@ -52,9 +54,11 @@ export default function ChatSidebar() {
           justifyContent: 'space-between',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <ChatOutlined sx={{ color: 'primary.main', fontSize: 20 }} />
-          <Typography variant="h6" fontWeight={700}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }} onClick={() => router.push('/feed')}>
+          <IconButton sx={{ p: 0 }} >
+            <ArrowBackIosOutlined sx={{ fontSize: 16 }} />
+          </IconButton>
+          <Typography variant="h6" fontWeight={700}  sx={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 0.5 }}>
             Messages
           </Typography>
         </Box>

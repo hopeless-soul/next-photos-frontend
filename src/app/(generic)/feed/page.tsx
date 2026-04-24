@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useAuthStore } from '@/store/auth.store';
 import Navbar from '@/components/layout/navbar';
+import FeedSidenav from '@/components/layout/FeedSidenav';
 import { useQuery } from '@tanstack/react-query';
 import { photosApi, Photo } from '@/lib/api/photos.api';
 import { likesApi } from '@/lib/api/likes.api';
@@ -232,6 +233,7 @@ export default function FeedPage() {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
+            <FeedSidenav />
 
             <Box sx={{ maxWidth: 600, mx: 'auto', width: '100%', px: 2, pt: 4, pb: 6 }}>
                 <Typography variant="h6" fontWeight={700} sx={{ mb: 3 }}>Feed</Typography>

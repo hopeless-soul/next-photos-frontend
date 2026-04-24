@@ -288,7 +288,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                                 {photo.author?.username}
                             </Typography>
                             <Typography variant="caption" fontWeight={600} component="span" color="text.primary">
-                                {photo.title}
+                                • {photo.title}
                             </Typography>
                             {photo.description && (
                                 <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.5 }}>
