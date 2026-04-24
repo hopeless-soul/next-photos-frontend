@@ -10,7 +10,11 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import { alpha } from '@mui/material/styles';
-import type { Conversation } from '@/lib/chat/chat.types';
+import type { AppRole, Conversation, ConversationParticipant, ConversationRole } from '@/lib/chat/chat.types';
+import UserAvatar from '@/components/UserAvatar';
+import { User } from '@/lib/api/users.api';
+import { useChatStore } from '@/store/chat.store';
+import { get } from 'http';
 
 interface Props {
   conversation: Conversation;
@@ -21,13 +25,13 @@ interface Props {
 function getDisplayName(conv: Conversation, currentUserId: string): string {
   if (conv.type === 'group') return conv.name ?? 'Unnamed group';
   if (!currentUserId) return 'Loading…';
-  const other = conv.participants.find((p) => p.userId !== currentUserId);
+  const other = getOtherParty(conv, currentUserId);
   return other?.user?.username ?? 'Unknown';
 }
 
-function getOtherUserId(conv: Conversation, currentUserId: string): string | null {
+function getOtherParty(conv: Conversation, currentUserId: string): ConversationParticipant | null {
   if (conv.type !== 'direct') return null;
-  return conv.participants.find((p) => p.userId !== currentUserId)?.userId ?? null;
+  return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
 }
 
 function getInitials(name: string): string {
@@ -38,10 +42,18 @@ function getInitials(name: string): string {
     .join('');
 }
 
+function getConversationAvatartUrl(conv: Conversation, currentUserId: string): string | null {
+  if (conv.type === 'group') return conv.avatar?? null;
+  const otherParty = getOtherParty(conv, currentUserId);
+  return otherParty?.user?.avatarUrl ?? null;
+}
+
 function PresenceDot({ userId }: { userId: string | null }) {
   // Presence always offline until you wire socket/API
-  const online = false;
   if (!userId) return null;
+
+  const { onlineUsers } = useChatStore();
+  const online = onlineUsers.has(userId ?? '');
   return (
     <Box
       sx={{
@@ -63,12 +75,9 @@ function PresenceDot({ userId }: { userId: string | null }) {
 export default function ConversationItem({ conversation, currentUserId, active }: Props) {
   const router = useRouter();
   const displayName = getDisplayName(conversation, currentUserId);
-  const otherUserId = getOtherUserId(conversation, currentUserId);
+  const otherUserId = getOtherParty(conversation, currentUserId)?.user.id ?? null;
   const initials = getInitials(displayName);
-
-  console.log("conv: ", conversation);
-  console.log("current user: ", currentUserId);
-  
+  const avatarUrl = getConversationAvatartUrl(conversation, currentUserId);
 
   return (
     <ListItem disablePadding>
@@ -86,21 +95,31 @@ export default function ConversationItem({ conversation, currentUserId, active }
       >
         <ListItemAvatar sx={{ minWidth: 48 }}>
           <Box sx={{ position: 'relative', display: 'inline-block' }}>
-            <Avatar
-              sx={{
-                width: 36,
-                height: 36,
-                bgcolor: 'primary.main',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-              }}
-            >
-              {conversation.type === 'group' ? (
-                <GroupOutlined fontSize="small" />
-              ) : (
-                initials
-              )}
-            </Avatar>
+
+            {conversation.type === 'group' ? (
+              <Avatar
+                sx={{
+                  width: 36,
+                  height: 36,
+                  bgcolor: 'primary.main',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                }}
+              >
+                {conversation.type === 'group' ? (
+                  <GroupOutlined fontSize="small" />
+                ) : (
+                  initials
+                )}
+              </Avatar>
+            ) : conversation.type === 'direct' ? (
+              <UserAvatar
+                username={displayName}
+                avatarUrl={avatarUrl}
+                size={36}
+                fontSize={14}
+              />
+            ) : null}
             <PresenceDot userId={otherUserId} />
           </Box>
         </ListItemAvatar>

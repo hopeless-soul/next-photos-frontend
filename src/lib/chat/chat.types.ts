@@ -1,13 +1,15 @@
+import { User } from "../api/users.api";
+
 export type ConversationType = 'direct' | 'group';
 export type ConversationRole = 'OWNER' | 'ADMIN' | 'MEMBER';
 export type AppRole = 'user' | 'admin' | 'bot';
 
-export interface User {
-  id: string;
-  username: string;
-  lastSeen: string | null;
-  roles: AppRole[];
-}
+// export interface User {
+//   id: string;
+//   username: string;
+//   lastSeen: string | null;
+//   roles: AppRole[];
+// }
 
 export interface ConversationParticipant {
   id?: string;

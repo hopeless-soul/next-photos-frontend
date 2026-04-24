@@ -1,17 +1,10 @@
 'use client';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { jwtDecode } from 'jwt-decode';
 import { authApi } from '@/lib/api/auth.api';
+import { usersApi } from '@/lib/api/users.api';
 import { useAuthStore } from '@/store/auth.store';
 import { LoginFormData, RegisterFormData } from '@/lib/validators/auth.schema';
-
-interface JwtPayload {
-    sub: string;
-    email: string;
-    username: string;
-    roles: string[];
-}
 
 export const useLogin = () => {
     const { setAuth } = useAuthStore();
@@ -19,21 +12,11 @@ export const useLogin = () => {
 
     return useMutation({
         mutationFn: (data: LoginFormData) => authApi.login(data).then(r => r.data),
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
             const token = data.access_token;
-            const payload = jwtDecode<JwtPayload>(token);
-
-            setAuth(
-                {
-                    id: payload.sub,
-                    email: payload.email,
-                    username: payload.username,
-                    roles: payload.roles,
-                },
-                token,
-            );
-
-            router.push(payload.roles?.includes('admin') ? '/admin' : '/feed');
+            const user = await usersApi.getMe(token);
+            setAuth(user, token);
+            router.push(user.roles?.includes('admin') ? '/admin' : '/feed');
         },
     });
 };
@@ -44,26 +27,16 @@ export const useRegister = () => {
 
     return useMutation({
         mutationFn: async (data: RegisterFormData) => {
-            await authApi.register(data);                         // POST /users — no token returned
-            return authApi.login({                                // POST /auth/login — get token
+            await authApi.register(data);
+            return authApi.login({
                 email: data.email,
                 password: data.password,
             }).then(r => r.data);
         },
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
             const token = data.access_token;
-            const payload = jwtDecode<JwtPayload>(token);
-
-            setAuth(
-                {
-                    id: payload.sub,
-                    email: payload.email,
-                    username: payload.username,
-                    roles: payload.roles,
-                },
-                token,
-            );
-
+            const user = await usersApi.getMe(token);
+            setAuth(user, token);
             router.push('/feed');
         },
     });

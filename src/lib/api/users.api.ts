@@ -6,9 +6,13 @@ export interface User {
     username: string;
     roles: string[];
     isActive: boolean;
-    createdAt: string;
     avatarUrl: string | null;
     bio: string | null;
+    lastSeen: string | null;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt: string | null;
+    version: number;
 }
 
 export interface QueryUserParams {
@@ -25,6 +29,10 @@ export const usersApi = {
     remove: (id: string) => api.delete(`/users/${id}`),
     restore: (id: string) => api.patch<User>(`/users/${id}/restore`).then(r => r.data),
     getPublicProfile: (username: string) => api.get<User>(`/users/public/${username}`).then(r => r.data),
-    getMe: () => api.get<User>('/users/me').then(r => r.data),
+    getMe: (token?: string) =>
+        api.get<User>('/users/me', token
+            ? { headers: { Authorization: `Bearer ${token}` } }
+            : {}
+        ).then(r => r.data),
     updateMe: (data: any) => api.patch<User>('/users/me', data).then(r => r.data),
 };
