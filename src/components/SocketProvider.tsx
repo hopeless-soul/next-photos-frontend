@@ -1,0 +1,172 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
+import { connectSocket, disconnectSocket } from '@/lib/socket/socket';
+import type { Message, Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
+
+export default function SocketProvider() {
+  const token = useAuthStore((s) => s.token);
+  const appendMessage = useChatStore((s) => s.appendMessage);
+  const updateMessage = useChatStore((s) => s.updateMessage);
+  const softDeleteMessage = useChatStore((s) => s.softDeleteMessage);
+  const softDeleteMessageById = useChatStore((s) => s.softDeleteMessageById);
+  const upsertConversation = useChatStore((s) => s.upsertConversation);
+  const addParticipant = useChatStore((s) => s.addParticipant);
+  const removeParticipant = useChatStore((s) => s.removeParticipant);
+  const setUserOnline = useChatStore((s) => s.setUserOnline);
+  const setUserOffline = useChatStore((s) => s.setUserOffline);
+  const resetPresence = useChatStore((s) => s.resetPresence);
+  const setPresenceSnapshot = useChatStore((s) => s.setPresenceSnapshot);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const socket = connectSocket(token);
+    console.log('[Socket] Socket object:', socket);
+    console.log('[Socket] Socket connected:', socket.connected);
+
+    // ── Named handlers (required for socket.off cleanup) ────────────────────
+
+    function handleConnect() {
+      console.log('[Socket] Connected');
+      console.log('[Socket] Socket ID:', socket.id);
+      resetPresence();
+      // Request presence snapshot from server after reset
+      socket.emit('presence:query', {});
+      console.log('[Socket] Emitted presence:query');
+      // Join all loaded conversation rooms (backend auto-joins on connect, but
+      // this ensures rooms are joined for conversations created while disconnected)
+      const { conversations } = useChatStore.getState();
+      conversations.forEach((c) => {
+        socket.emit('conversation:join', { conversationId: c.id });
+        console.log('[Socket] Joining room:', c.id);
+      });
+    }
+
+    function handleDisconnect(reason: string) {
+      console.log('[Socket] Disconnected:', reason);
+    }
+
+    function handleConnectError(err: { message?: string }) {
+      console.error('[Socket] connect_error:', err.message);
+      if (err.message?.includes('Unauthorized')) {
+        disconnectSocket();
+      }
+    }
+
+    function handleMessageCreated(msg: Message) {
+      console.log('[Socket] message.created', {
+        conversationId: msg.conversationId,
+        messageId: msg.id,
+        authorId: msg.authorId,
+        contentPreview: msg.content.slice(0, 50),
+        createdAt: msg.createdAt,
+      });
+      // Defensive check: only append if message has required fields
+      if (!msg.conversationId) {
+        console.warn('[Socket] message.created missing conversationId, skipping append');
+        return;
+      }
+      if (!msg.authorId) {
+        console.warn('[Socket] message.created missing authorId, skipping append');
+        return;
+      }
+      appendMessage(msg.conversationId, msg);
+    }
+
+    function handleMessageUpdated(msg: Message) {
+      console.log('[Socket] message.updated', msg);
+      updateMessage(msg.conversationId, msg);
+    }
+
+    // Spec payload: { messageId: string } — conversationId optional bonus field.
+    function handleMessageDeleted(payload: { messageId: string; conversationId?: string }) {
+      console.log('[Socket] message.deleted', payload);
+      if (payload.conversationId) {
+        softDeleteMessage(payload.conversationId, payload.messageId);
+      } else {
+        softDeleteMessageById(payload.messageId);
+      }
+    }
+
+    function handleConversationUpdated(conv: Conversation) {
+      console.log('[Socket] conversation.updated', conv);
+      upsertConversation(conv);
+    }
+
+    function handleParticipantAdded(p: ConversationParticipant & { conversationId?: string }) {
+      console.log('[Socket] conversation.participant_added', p);
+      if (p.conversationId) addParticipant(p.conversationId, p);
+    }
+
+    function handleParticipantRemoved(payload: { userId: string; conversationId?: string }) {
+      console.log('[Socket] conversation.participant_removed', payload);
+      if (payload.conversationId) removeParticipant(payload.conversationId, payload.userId);
+    }
+
+    function handleParticipantLeft(payload: { userId: string; conversationId?: string }) {
+      console.log('[Socket] conversation.participant_left', payload);
+      if (payload.conversationId) removeParticipant(payload.conversationId, payload.userId);
+    }
+
+    function handleUserOnline(payload: { userId: string }) {
+      console.log('[Socket] user.online', payload);
+      setUserOnline(payload.userId);
+    }
+
+    function handleUserOffline(payload: { userId: string }) {
+      console.log('[Socket] user.offline', payload);
+      setUserOffline(payload.userId);
+    }
+
+    function handlePresenceSnapshot(payload: { presenceMap: Record<string, boolean> }) {
+      console.log('[Socket] presence:snapshot', payload);
+      setPresenceSnapshot(payload.presenceMap);
+    }
+
+    // ── Register handlers ───────────────────────────────────────────────────
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+    socket.on('connect_error', handleConnectError);
+    socket.on('message.created', handleMessageCreated);
+    socket.on('message.updated', handleMessageUpdated);
+    socket.on('message.deleted', handleMessageDeleted);
+    socket.on('conversation.updated', handleConversationUpdated);
+    socket.on('conversation.participant_added', handleParticipantAdded);
+    socket.on('conversation.participant_removed', handleParticipantRemoved);
+    socket.on('conversation.participant_left', handleParticipantLeft);
+    socket.on('user.online', handleUserOnline);
+    socket.on('user.offline', handleUserOffline);
+    socket.on('presence:snapshot', handlePresenceSnapshot);
+
+    // If already connected when this effect mounts, trigger a manual connect
+    // event so rooms are joined immediately without waiting for reconnect.
+    if (socket.connected) {
+      handleConnect();
+    }
+
+    return () => {
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      socket.off('connect_error', handleConnectError);
+      socket.off('message.created', handleMessageCreated);
+      socket.off('message.updated', handleMessageUpdated);
+      socket.off('message.deleted', handleMessageDeleted);
+      socket.off('conversation.updated', handleConversationUpdated);
+      socket.off('conversation.participant_added', handleParticipantAdded);
+      socket.off('conversation.participant_removed', handleParticipantRemoved);
+      socket.off('conversation.participant_left', handleParticipantLeft);
+      socket.off('user.online', handleUserOnline);
+      socket.off('user.offline', handleUserOffline);
+      socket.off('presence:snapshot', handlePresenceSnapshot);
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) disconnectSocket();
+  }, [token]);
+
+  return null;
+}

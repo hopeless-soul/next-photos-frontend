@@ -1,6 +1,6 @@
 import { io, Socket } from "socket.io-client";
 
-const BASE_URL = process.env.API_URL ?? 'http://localhost:3000';
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
 let socket: Socket | null = null;
 
