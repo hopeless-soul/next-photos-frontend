@@ -125,15 +125,16 @@ export default function ConversationItem({ conversation, currentUserId, active }
         </ListItemAvatar>
 
         <ListItemText
+          disableTypography
           primary={
-            <Typography variant="body2" fontWeight={600} noWrap>
-              {displayName}
-            </Typography>
-          }
-          secondary={
-            <Typography variant="caption" color="text.disabled" component="span">
-              {conversation.type === 'direct' ? 'Direct' : 'Group'}
-            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+              <Typography variant="body2" fontWeight={600} noWrap>
+                {displayName}
+              </Typography>
+              <Typography variant="caption" color="text.disabled" lineHeight={1}>
+                {conversation.type === 'direct' ? 'Direct' : 'Group'}
+              </Typography>
+            </Box>
           }
           sx={{ m: 0 }}
         />

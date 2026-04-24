@@ -20,10 +20,11 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
 import { leaveConversation } from '@/lib/api/chat.api';
-import type { Conversation } from '@/lib/chat/chat.types';
+import type { Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
 import type { User } from '@/lib/api/users.api';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
 import EditGroupDialog from './dialogs/EditGroupDialog';
+import UserAvatar from '../UserAvatar';
 
 interface Props {
   conversation: Conversation;
@@ -32,15 +33,61 @@ interface Props {
 }
 
 function getInitials(name: string): string {
-  return name.split(' ').slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+  return name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
 }
 
 function DmStatusLabel({ userId }: { userId: string }) {
   const online = useChatStore(selectOnline(userId));
   return (
-    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'}>
+    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'} sx={{mt: -0.5}}>
       {online ? 'Online' : 'Offline'}
     </Typography>
+  );
+}
+
+function getOtherParty(conv: Conversation, currentUserId: string): ConversationParticipant | null {
+  if (conv.type !== 'direct') return null;
+  return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
+}
+
+function getDisplayName(conv: Conversation, currentUserId: string): string {
+  if (conv.type === 'group') return conv.name ?? 'Unnamed group';
+  if (!currentUserId) return 'Loading…';
+  const other = getOtherParty(conv, currentUserId);
+  return other?.user?.username ?? 'Unknown';
+}
+
+function getConversationAvatartUrl(conv: Conversation, currentUserId: string): string | null {
+  if (conv.type === 'group') return conv.avatar ?? null;
+  const otherParty = getOtherParty(conv, currentUserId);
+  return otherParty?.user?.avatarUrl ?? null;
+}
+
+function PresenceDot({ userId }: { userId: string | null }) {
+  // Presence always offline until you wire socket/API
+  if (!userId) return null;
+
+  const { onlineUsers } = useChatStore();
+  const online = onlineUsers.has(userId ?? '');
+  return (
+    <Box
+      sx={{
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        width: 10,
+        height: 10,
+        borderRadius: '50%',
+        bgcolor: online ? 'success.main' : 'text.disabled',
+        border: '2px solid',
+        borderColor: 'background.default',
+        transition: 'background-color 0.3s',
+      }}
+    />
   );
 }
 
@@ -58,16 +105,11 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
   const isAdminOrOwner = myRole === 'OWNER' || myRole === 'ADMIN';
   const isGroup = conversation.type === 'group';
 
-  let displayName = '';
-  let otherUserId: string | null = null;
+  let displayName = getDisplayName(conversation, currentUser.id);
+  let otherUserId: string | null = getOtherParty(conversation, currentUser.id)?.user.id ?? null;
+  const initials = getInitials(displayName);
+  const avatarUrl = getConversationAvatartUrl(conversation, currentUser.id);
 
-  if (!isGroup) {
-    const other = conversation.participants.filter((p) => p.userId !== currentUser.id)[0];
-    displayName = other?.user?.username ?? 'Unknown';
-    otherUserId = other?.userId ?? null;
-  } else {
-    displayName = conversation.name ?? 'Unnamed group';
-  }
 
   async function doLeave() {
     setLeaveWarningOpen(false);
@@ -105,19 +147,41 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
         }}
       >
         <Box sx={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
-          <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: '0.75rem', fontWeight: 600 }}>
-            {isGroup ? <GroupOutlined sx={{ fontSize: 16 }} /> : getInitials(displayName)}
-          </Avatar>
+          {conversation.type === 'group' ? (
+            <Avatar
+              sx={{
+                width: 32,
+                height: 32,
+                bgcolor: 'primary.main',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
+            >
+              {conversation.type === 'group' ? (
+                <GroupOutlined sx={{ fontSize: 16 }} />
+              ) : (
+                initials
+              )}
+            </Avatar>
+          ) : conversation.type === 'direct' ? (
+            <UserAvatar
+              username={displayName}
+              avatarUrl={avatarUrl}
+              size={32}
+              fontSize={14}
+            />
+          ) : null}
+          <PresenceDot userId={otherUserId} />
         </Box>
 
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Typography variant="body2" fontWeight={600} noWrap>
             {displayName}
           </Typography>
           {!isGroup && otherUserId ? (
             <DmStatusLabel userId={otherUserId} />
           ) : isGroup ? (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" sx={{ mt: -0.5 }}>
               {conversation.participants.length} members
             </Typography>
           ) : null}

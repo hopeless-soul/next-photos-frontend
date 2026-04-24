@@ -65,6 +65,9 @@ export default function ConversationView({ conversationId }: Props) {
     s.conversations.find((c) => c.id === conversationId) ?? null
   );
 
+  console.log('conversation: ', conversation);
+  
+
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState(false);
 
