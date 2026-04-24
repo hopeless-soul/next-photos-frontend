@@ -16,6 +16,7 @@ export default function SocketProvider() {
   const upsertConversation = useChatStore((s) => s.upsertConversation);
   const addParticipant = useChatStore((s) => s.addParticipant);
   const removeParticipant = useChatStore((s) => s.removeParticipant);
+  const updateParticipantRole = useChatStore((s) => s.updateParticipantRole);
   const setUserOnline = useChatStore((s) => s.setUserOnline);
   const setUserOffline = useChatStore((s) => s.setUserOffline);
   const resetPresence = useChatStore((s) => s.resetPresence);
@@ -73,7 +74,7 @@ export default function SocketProvider() {
         conversationId: msg.conversationId,
         messageId: msg.id,
         authorId: msg.authorId,
-        contentPreview: msg.content.slice(0, 50),
+        contentPreview: msg.content?.slice(0, 50) ?? '(photo)',
         createdAt: msg.createdAt,
       });
       // Defensive check: only append if message has required fields
@@ -126,6 +127,11 @@ export default function SocketProvider() {
       setNotification({ message: 'A participant left the conversation.', severity: 'info' });
     }
 
+    function handleParticipantRoleChanged(payload: { conversationId: string; userId: string; role: string }) {
+      console.log('[Socket] conversation.participant_role_changed', payload);
+      updateParticipantRole(payload.conversationId, payload.userId, payload.role);
+    }
+
     function handleUserOnline(payload: { userId: string }) {
       console.log('[Socket] user.online', payload);
       setUserOnline(payload.userId);
@@ -155,6 +161,7 @@ export default function SocketProvider() {
     socket.on('conversation.participant_added', handleParticipantAdded);
     socket.on('conversation.participant_removed', handleParticipantRemoved);
     socket.on('conversation.participant_left', handleParticipantLeft);
+    socket.on('conversation.participant_role_changed', handleParticipantRoleChanged);
     socket.on('user.online', handleUserOnline);
     socket.on('user.offline', handleUserOffline);
 
@@ -175,6 +182,7 @@ export default function SocketProvider() {
       socket.off('conversation.participant_added', handleParticipantAdded);
       socket.off('conversation.participant_removed', handleParticipantRemoved);
       socket.off('conversation.participant_left', handleParticipantLeft);
+      socket.off('conversation.participant_role_changed', handleParticipantRoleChanged);
       socket.off('user.online', handleUserOnline);
       socket.off('user.offline', handleUserOffline);
       socket.off('presence:snapshot', handlePresenceSnapshot);

@@ -8,7 +8,7 @@ import { alpha } from '@mui/material/styles';
 
 interface Props {
   authorName: string;
-  content: string;
+  content: string | null;
   onDismiss?: () => void;
 }
 
@@ -33,7 +33,7 @@ export default function ReplyPreview({ authorName, content, onDismiss }: Props) 
           {authorName}
         </Typography>
         <Typography variant="caption" color="text.secondary" noWrap display="block">
-          {content}
+          {content ?? '📷 Photo'}
         </Typography>
       </Box>
       {onDismiss && (

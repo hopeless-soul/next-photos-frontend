@@ -3,19 +3,19 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Avatar from '@mui/material/Avatar';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemAvatar from '@mui/material/ListItemAvatar';
-import ListItemText from '@mui/material/ListItemText';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
+import StarOutlined from '@mui/icons-material/StarOutlined';
+import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
-import { removeParticipant } from '@/lib/api/chat.api';
+import { removeParticipant, updateParticipantRole } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '../UserAvatar';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
@@ -58,27 +58,38 @@ function PresenceStatusLabel({ userId, forceValue }: { userId?: string; forceVal
 
 export default function MembersPanel({ conversation, currentUserId }: Props) {
   const setError = useChatStore((s) => s.setError);
+  const updateParticipantRoleStore = useChatStore((s) => s.updateParticipantRole);
   const { participants } = conversation;
   const validParticipants = participants.filter((p) => p.user?.id);
 
   const myRole = participants.find((p) => p.user.id === currentUserId)?.role;
+  const isOwner = myRole === 'OWNER';
   const canManage = myRole === 'OWNER' || myRole === 'ADMIN';
 
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   async function handleRemove(userId: string) {
     try {
       await removeParticipant(conversation.id, userId);
-      // Store update comes via socket conversation.participant_removed
     } catch {
       setError('Failed to remove participant.');
+    }
+  }
+
+  async function handleRoleToggle(userId: string, currentRole: string) {
+    const newRole = currentRole === 'ADMIN' ? 'MEMBER' : 'ADMIN';
+    try {
+      await updateParticipantRole(conversation.id, userId, newRole);
+      updateParticipantRoleStore(conversation.id, userId, newRole);
+    } catch {
+      setError('Failed to update role.');
     }
   }
 
   return (
     <Box
       sx={{
-        // width: 220,
         width: 240,
         flexShrink: 0,
         display: 'flex',
@@ -107,54 +118,119 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
       <Divider />
       <InviteParticipantsDialog open={inviteOpen} conversation={conversation} onClose={() => setInviteOpen(false)} />
       <List disablePadding sx={{ overflowY: 'auto', flex: 1 }}>
-        {validParticipants.sort((a, b) => a.user.username.localeCompare(b.user.username)).map((p, idx) => (
-          <ListItem
-            key={`${conversation.id}-${p.user.id}-${idx}`}
-            disableGutters
-            sx={{ px: 1.5, py: 0.75 }}
-            // secondaryAction={
-            //   canManage && p.user.id !== currentUserId ? (
-            //     <Tooltip title="Remove">
-            //       <IconButton
-            //         size="small"
-            //         edge="end"
-            //         onClick={() => handleRemove(p.user.id)}
-            //         sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
-            //       >
-            //         <PersonRemoveOutlined sx={{ fontSize: 15 }} />
-            //       </IconButton>
-            //     </Tooltip>
-            //   ) : undefined
-            // }
-          >
-            <ListItemAvatar sx={{ minWidth: 44 }}>
-              <Box sx={{ position: 'relative', display: 'inline-block' }}>
-                <UserAvatar
-                  username={p.user?.username ?? 'Unknown'}
-                />
-                <PresenceDot userId={p.user.id} forceValue={currentUserId === p.user.id ? true : undefined} />
-              </Box>
-            </ListItemAvatar>
-            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <Typography variant="body2" fontWeight={600} noWrap>
-                {p.user?.username ?? 'Unknown'}
-                {currentUserId === p.user.id ? (
-                  <Typography variant="caption" fontStyle='italic' color={'text.disabled'} sx={{ mt: -0.5 }}>
-                    {'  (You)'}
-                  </Typography>
-                ) : null}
+        {validParticipants
+          .sort((a, b) => a.user.username.localeCompare(b.user.username))
+          .map((p, idx) => {
+            const isSelf = p.user.id === currentUserId;
+            const isHovered = hoveredId === p.user.id;
+            const showActions = isHovered && !isSelf;
 
-              </Typography>
-              <PresenceStatusLabel userId={p.user.id} forceValue={currentUserId === p.user.id ? true : undefined} />
-            </Box>
-            <Chip
-              label={p.role}
-              size="small"
-              color={p.role === 'MEMBER' ? 'default' : 'secondary'}
-              sx={{ fontSize: '0.6rem', height: 18, ml: 0.5, flexShrink: 0 }}
-            />
-          </ListItem>
-        ))}
+            // OWNER can toggle anyone's admin; ADMIN can only remove MEMBERs
+            const canToggleRole = isOwner && p.role !== 'OWNER';
+            const canRemove = isOwner
+              ? p.role !== 'OWNER'
+              : myRole === 'ADMIN' && p.role === 'MEMBER';
+
+            return (
+              <ListItem
+                key={`${conversation.id}-${p.user.id}-${idx}`}
+                disableGutters
+                onMouseEnter={() => setHoveredId(p.user.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                sx={{ px: 1.5, py: 0.75, position: 'relative' }}
+              >
+                <ListItemAvatar sx={{ minWidth: 44 }}>
+                  <Box sx={{ position: 'relative', display: 'inline-block' }}>
+                    <UserAvatar username={p.user?.username ?? 'Unknown'} />
+                    <PresenceDot userId={p.user.id} forceValue={isSelf ? true : undefined} />
+                  </Box>
+                </ListItemAvatar>
+                <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <Typography variant="body2" fontWeight={600} noWrap>
+                    {p.user?.username ?? 'Unknown'}
+                    {isSelf && (
+                      <Typography component="span" variant="caption" fontStyle="italic" color="text.disabled">
+                        {'  (You)'}
+                      </Typography>
+                    )}
+                  </Typography>
+                  <PresenceStatusLabel userId={p.user.id} forceValue={isSelf ? true : undefined} />
+                </Box>
+
+                {/* Role chip — fades out on hover when actions are available */}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    ml: 0.5,
+                    flexShrink: 0,
+                    position: 'relative',
+                    height: 24,
+                  }}
+                >
+                  <Chip
+                    label={p.role}
+                    size="small"
+                    color={p.role === 'MEMBER' ? 'default' : 'secondary'}
+                    sx={{
+                      fontSize: '0.6rem',
+                      height: 18,
+                      position: 'absolute',
+                      right: 0,
+                      opacity: showActions && (canToggleRole || canRemove) ? 0 : 1,
+                      transition: 'opacity 0.15s ease',
+                      pointerEvents: 'none',
+                    }}
+                  />
+
+                  {/* Hover action buttons */}
+                  {showActions && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.25,
+                        opacity: isHovered ? 1 : 0,
+                        transform: isHovered ? 'scale(1)' : 'scale(0.8)',
+                        transition: 'opacity 0.15s ease, transform 0.15s ease',
+                      }}
+                    >
+                      {canToggleRole && (
+                        <Tooltip title={p.role === 'ADMIN' ? 'Remove admin' : 'Make admin'}>
+                          <IconButton
+                            size="small"
+                            onClick={() => handleRoleToggle(p.user.id, p.role)}
+                            sx={{
+                              width: 22, height: 22,
+                              color: p.role === 'ADMIN' ? 'warning.main' : 'text.disabled',
+                              '&:hover': { color: 'warning.main' },
+                            }}
+                          >
+                            {p.role === 'ADMIN'
+                              ? <StarOutlined sx={{ fontSize: 14 }} />
+                              : <StarBorderOutlined sx={{ fontSize: 14 }} />
+                            }
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {canRemove && (
+                        <Tooltip title="Remove from conversation">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleRemove(p.user.id)}
+                            sx={{ width: 22, height: 22, color: 'text.disabled', '&:hover': { color: 'error.main' } }}
+                          >
+                            <PersonRemoveOutlined sx={{ fontSize: 14 }} />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </Box>
+                  )}
+                </Box>
+              </ListItem>
+            );
+          })}
       </List>
     </Box>
   );

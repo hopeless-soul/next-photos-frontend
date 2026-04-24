@@ -9,9 +9,11 @@ import {
     BookmarkOutlined, BookmarkBorderOutlined,
     SendOutlined, DeleteOutlined,
     EditOutlined, ArchiveOutlined,
+    ShareOutlined,
 } from '@mui/icons-material';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import SendPhotoDialog from '@/components/chat/SendPhotoDialog';
 import { formatDistanceToNow } from 'date-fns';
 import { useAuthStore } from '@/store/auth.store';
 import { Photo } from '@/lib/api/photos.api';
@@ -44,6 +46,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(0);
     const [commentBody, setCommentBody] = useState('');
+    const [sendDialogOpen, setSendDialogOpen] = useState(false);
     const commentsEndRef = useRef<HTMLDivElement>(null);
 
     // isSaved is derived from the bookmarks cache instead of calling GET /photos/:id,
@@ -152,6 +155,7 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
     if (!photo) return null;
 
     return (
+        <>
         <Dialog
             open={!!photo}
             onClose={onClose}
@@ -255,6 +259,11 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                                 </Tooltip>
                             </>
                         )}
+                        <Tooltip title="Send to chat">
+                            <IconButton size="small" onClick={() => setSendDialogOpen(true)}>
+                                <ShareOutlined sx={{ fontSize: 18 }} />
+                            </IconButton>
+                        </Tooltip>
                         <IconButton size="small" onClick={onClose}>
                             <CloseOutlined fontSize="small" />
                         </IconButton>
@@ -445,5 +454,14 @@ export default function PhotoPopup({ photo, onClose, ownerActions }: PhotoPopupP
                 </Box>
             </Box>
         </Dialog>
+
+        <SendPhotoDialog
+            open={sendDialogOpen}
+            onClose={() => setSendDialogOpen(false)}
+            photoId={photo.id}
+            photoUrl={photo.url}
+            photoTitle={photo.title}
+        />
+        </>
     );
 }

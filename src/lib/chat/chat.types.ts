@@ -40,7 +40,7 @@ export interface Message {
   type: MessageType;
   authorId: string;
   author: Pick<User, 'id' | 'username' | 'avatarUrl'>;
-  content: string;
+  content: string | null;
   replyToId: string | null;
   replyTo: Pick<Message, 'id' | 'content' | 'authorId' | 'author'> | null;
   editedAt: string | null;
@@ -48,6 +48,10 @@ export interface Message {
   createdAt: string;
   updatedAt: string;
   version: number;
+  // Photo attachment
+  photoId: string | null;
+  photoUrl: string | null;
+  photoTitle: string | null;
   // System message fields
   systemEvent: SystemEventType | null;
   eventData: Record<string, any> | null;

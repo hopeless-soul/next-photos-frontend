@@ -24,6 +24,7 @@ interface ChatStore {
   removeConversation: (id: string) => void;
   addParticipant: (convId: string, p: ConversationParticipant) => void;
   removeParticipant: (convId: string, userId: string) => void;
+  updateParticipantRole: (convId: string, userId: string, role: string) => void;
   setActiveConversationId: (id: string | null) => void;
 
   // ── Messages ───────────────────────────────────────────
@@ -105,6 +106,19 @@ export const useChatStore = create<ChatStore>()(
           conversations: s.conversations.map((c) =>
             c.id === convId
               ? { ...c, participants: c.participants.filter((p) => p.userId !== userId) }
+              : c,
+          ),
+        })),
+      updateParticipantRole: (convId, userId, role) =>
+        set((s) => ({
+          conversations: s.conversations.map((c) =>
+            c.id === convId
+              ? {
+                  ...c,
+                  participants: c.participants.map((p) =>
+                    p.userId === userId ? { ...p, role: role as import('@/lib/chat/chat.types').ConversationRole } : p,
+                  ),
+                }
               : c,
           ),
         })),

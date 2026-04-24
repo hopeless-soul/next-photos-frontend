@@ -31,6 +31,13 @@ export const leaveConversation = (conversationId: string): Promise<void> =>
 export const removeParticipant = (conversationId: string, userId: string): Promise<void> =>
   api.delete(`/conversations/${conversationId}/participants/${userId}`).then(() => undefined);
 
+export const updateParticipantRole = (
+  conversationId: string,
+  userId: string,
+  role: 'ADMIN' | 'MEMBER',
+): Promise<void> =>
+  api.patch(`/conversations/${conversationId}/participants/${userId}/role`, { role }).then(() => undefined);
+
 // ── Messages ───────────────────────────────────────────────────────────────
 
 export const getMessages = (
@@ -43,15 +50,30 @@ export const getMessages = (
   return api.get<MessagePage>(`/conversations/${conversationId}/messages`, { params }).then(r => r.data);
 };
 
+export interface SendMessagePayload {
+  content?: string;
+  replyToId?: string;
+  photoId?: string;
+  photoUrl?: string;
+  photoTitle?: string;
+}
+
 export const sendMessage = (
   conversationId: string,
-  content: string,
+  payload: SendMessagePayload | string,
   replyToId?: string,
-): Promise<Message> =>
-  api.post<Message>(`/conversations/${conversationId}/messages`, {
-    content,
-    ...(replyToId ? { replyToMessageId: replyToId } : {}),
-  }).then(r => r.data);
+): Promise<Message> => {
+  const body = typeof payload === 'string'
+    ? { content: payload, ...(replyToId ? { replyToMessageId: replyToId } : {}) }
+    : {
+        ...(payload.content ? { content: payload.content } : {}),
+        ...(payload.replyToId ? { replyToMessageId: payload.replyToId } : {}),
+        ...(payload.photoId ? { photoId: payload.photoId } : {}),
+        ...(payload.photoUrl ? { photoUrl: payload.photoUrl } : {}),
+        ...(payload.photoTitle ? { photoTitle: payload.photoTitle } : {}),
+      };
+  return api.post<Message>(`/conversations/${conversationId}/messages`, body).then(r => r.data);
+};
 
 export const editMessage = (
   conversationId: string,

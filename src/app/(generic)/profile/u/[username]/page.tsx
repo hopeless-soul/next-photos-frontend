@@ -2,18 +2,22 @@
 'use client';
 import {
     Box, Typography, Avatar, Divider,
-    Grid, Tabs, Tab,
+    Grid, Tabs, Tab, Button, CircularProgress,
     Skeleton,
 } from '@mui/material';
-import { GridViewOutlined } from '@mui/icons-material';
+import { GridViewOutlined, ChatBubbleOutlineOutlined } from '@mui/icons-material';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Navbar from '@/components/layout/navbar';
 import { usersApi } from '@/lib/api/users.api';
 import { photosApi, Photo } from '@/lib/api/photos.api';
 import { format } from 'date-fns';
 import PhotoPopup from '@/components/PhotoPopup';
+import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
+import { createConversation } from '@/lib/api/chat.api';
+import { getSocket } from '@/lib/socket/socket';
 
 function ProfileSkeleton() {
     return (
@@ -39,8 +43,33 @@ function ProfileSkeleton() {
 
 export default function PublicProfilePage() {
     const { username } = useParams<{ username: string }>();
+    const router = useRouter();
     const [tab, setTab] = useState(0);
     const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+    const [messaging, setMessaging] = useState(false);
+
+    const currentUserId = useAuthStore((s) => s.user?.id);
+    const conversations = useChatStore((s) => s.conversations);
+    const upsertConversation = useChatStore((s) => s.upsertConversation);
+
+    async function handleMessage() {
+        if (!user) return;
+        setMessaging(true);
+        try {
+            const existing = conversations.find(
+                (c) => c.type === 'direct' && c.participants.some((p) => p.userId === user.id),
+            );
+            if (existing) { router.push(`/chat/${existing.id}`); return; }
+            const conv = await createConversation({ type: 'direct', targetUserId: user.id });
+            upsertConversation(conv);
+            getSocket()?.emit('conversation:join', { conversationId: conv.id });
+            router.push(`/chat/${conv.id}`);
+        } catch {
+            // ignore
+        } finally {
+            setMessaging(false);
+        }
+    }
 
     const { data: user, isLoading: loadingUser } = useQuery({
         queryKey: ['public-profile', username],
@@ -91,6 +120,18 @@ export default function PublicProfilePage() {
                             <Typography variant="body2" color="text.secondary">
                                 {user.email}
                             </Typography>
+                            {currentUserId && currentUserId !== user.id && (
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    startIcon={messaging ? <CircularProgress size={14} /> : <ChatBubbleOutlineOutlined fontSize="small" />}
+                                    onClick={handleMessage}
+                                    disabled={messaging}
+                                    sx={{ ml: 'auto' }}
+                                >
+                                    Message
+                                </Button>
+                            )}
                         </Box>
 
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>

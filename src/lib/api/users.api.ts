@@ -25,6 +25,7 @@ export interface QueryUserParams {
 
 export const usersApi = {
     getAll: (params?: QueryUserParams) => api.get<User[]>('/users', { params }).then(r => r.data),
+    search: (username: string) => api.get<User[]>('/users/search', { params: { username } }).then(r => r.data),
     update: (id: string, data: any) => api.patch<User>(`/users/${id}`, data).then(r => r.data),
     remove: (id: string) => api.delete(`/users/${id}`),
     restore: (id: string) => api.patch<User>(`/users/${id}/restore`).then(r => r.data),

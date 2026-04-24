@@ -11,6 +11,7 @@ import Button from '@mui/material/Button';
 import ReplyOutlined from '@mui/icons-material/ReplyOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import NextLink from 'next/link';
 import { formatMessageTime } from '@/lib/chat/chat-time';
 import ReplyPreview from './ReplyPreview';
 import type { Message } from '@/lib/chat/chat.types';
@@ -66,7 +67,7 @@ export default function MessageBubble({
 }: Props) {
   const [hovered, setHovered] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [editContent, setEditContent] = useState(message.content);
+  const [editContent, setEditContent] = useState(message.content ?? '');
 
   const updateMessage = useChatStore((s) => s.updateMessage);
   const softDeleteMessage = useChatStore((s) => s.softDeleteMessage);
@@ -80,7 +81,7 @@ export default function MessageBubble({
 
   async function handleEdit() {
     const trimmed = editContent.trim();
-    if (!trimmed || trimmed === message.content) {
+    if (!trimmed || trimmed === (message.content ?? '')) {
       setEditing(false);
       return;
     }
@@ -172,7 +173,7 @@ export default function MessageBubble({
                 }
                 if (e.key === 'Escape') {
                   setEditing(false);
-                  setEditContent(message.content);
+                  setEditContent(message.content ?? '');
                 }
               }}
               autoFocus
@@ -187,7 +188,7 @@ export default function MessageBubble({
                 color="inherit"
                 onClick={() => {
                   setEditing(false);
-                  setEditContent(message.content);
+                  setEditContent(message.content ?? '');
                 }}
               >
                 Cancel
@@ -213,24 +214,65 @@ export default function MessageBubble({
               </Box>
             )}
 
-            <Box
-              sx={{
-                bgcolor: isOwn ? 'primary.main' : 'rgba(255,255,255,0.07)',
-                color: isOwn ? '#141414' : 'text.primary',
-                borderRadius: '12px',
-                px: 1.75,
-                py: 0.875,
-                boxShadow: isOwn
-                  ? '0 2px 8px rgba(25,118,210,0.25)'
-                  : '0 1px 3px rgba(0,0,0,0.25)',
-                wordBreak: 'break-word',
-                whiteSpace: 'pre-wrap',
-              }}
-            >
-              <Typography variant="body2" sx={{ lineHeight: 1.5 }}>
-                {message.content}
-              </Typography>
-            </Box>
+            {message.photoUrl && (
+              <Box
+                component={NextLink}
+                href={`/photos/${message.photoId}`}
+                sx={{
+                  display: 'block',
+                  mb: message.content ? 0.5 : 0,
+                  borderRadius: '10px',
+                  overflow: 'hidden',
+                  width: 220,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  textDecoration: 'none',
+                }}
+              >
+                <Box
+                  component="img"
+                  src={message.photoUrl}
+                  alt={message.photoTitle ?? 'Photo'}
+                  sx={{ width: '100%', height: 160, objectFit: 'cover', display: 'block' }}
+                />
+                {message.photoTitle && (
+                  <Typography
+                    variant="caption"
+                    noWrap
+                  sx={{
+                      display: 'block',
+                      px: 1,
+                      py: 0.5,
+                      bgcolor: isOwn ? 'primary.dark' : 'rgba(255,255,255,0.05)',
+                      color: isOwn ? 'primary.contrastText' : 'text.secondary',
+                    }}
+                  >
+                    {message.photoTitle}
+                  </Typography>
+                )}
+              </Box>
+            )}
+
+            {message.content && (
+              <Box
+                sx={{
+                  bgcolor: isOwn ? 'primary.main' : 'rgba(255,255,255,0.07)',
+                  color: isOwn ? '#141414' : 'text.primary',
+                  borderRadius: '12px',
+                  px: 1.75,
+                  py: 0.875,
+                  boxShadow: isOwn
+                    ? '0 2px 8px rgba(25,118,210,0.25)'
+                    : '0 1px 3px rgba(0,0,0,0.25)',
+                  wordBreak: 'break-word',
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                <Typography variant="body2" sx={{ lineHeight: 1.5 }}>
+                  {message.content}
+                </Typography>
+              </Box>
+            )}
           </Box>
         )}
 
@@ -268,7 +310,7 @@ export default function MessageBubble({
                   size="small"
                   onClick={() => {
                     setEditing(true);
-                    setEditContent(message.content);
+                    setEditContent(message.content ?? '');
                   }}
                 >
                   <EditOutlined sx={{ fontSize: 15 }} />
@@ -300,6 +342,7 @@ export default function MessageBubble({
             fontSize: '0.68rem',
             opacity: hovered ? 1 : 0,
             transition: 'opacity 0.15s',
+            
           }}
         >
           {formatMessageTime(message.createdAt)}

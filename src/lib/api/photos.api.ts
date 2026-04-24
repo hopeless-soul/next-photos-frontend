@@ -31,4 +31,5 @@ export const photosApi = {
     getPublic: () => api.get<Photo[]>('/photos/public').then(r => r.data),
     getPublicUserPhotos: (username: string) => api.get<Photo[]>(`/photos/public/user/${username}`).then(r => r.data),
     getDailyStats: () => api.get<{ date: string; count: number }[]>('/photos/stats/daily').then(r => r.data),
+    getPublicById: (id: string) => api.get<Photo>(`/photos/public/${id}`).then(r => r.data),
 };
