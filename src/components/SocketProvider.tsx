@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { connectSocket, disconnectSocket } from '@/lib/socket/socket';
-import type { Message, Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
+import type { Message, Conversation, ConversationParticipant, PresenceMap } from '@/lib/chat/chat.types';
 
 export default function SocketProvider() {
   const token = useAuthStore((s) => s.token);
@@ -33,9 +33,18 @@ export default function SocketProvider() {
       console.log('[Socket] Connected');
       console.log('[Socket] Socket ID:', socket.id);
       resetPresence();
-      // Request presence snapshot from server after reset
-      socket.emit('presence:query', {});
-      console.log('[Socket] Emitted presence:query');
+
+      socket.emit('presence:contacts', {});
+      console.log('[Socket] Emitted presence:contacts');
+
+      // Retry once after 500ms in case the backend gateway wasn't ready on first emit
+      setTimeout(() => {
+        if (!useChatStore.getState().hasPresenceSnapshot) {
+          socket.emit('presence:contacts', {});
+          console.log('[Socket] Retried presence:contacts (no snapshot yet)');
+        }
+      }, 500);
+      
       // Join all loaded conversation rooms (backend auto-joins on connect, but
       // this ensures rooms are joined for conversations created while disconnected)
       const { conversations } = useChatStore.getState();
@@ -121,12 +130,15 @@ export default function SocketProvider() {
       setUserOffline(payload.userId);
     }
 
-    function handlePresenceSnapshot(payload: { presenceMap: Record<string, boolean> }) {
+    function handlePresenceSnapshot(payload: { presenceMap: PresenceMap }) {
       console.log('[Socket] presence:snapshot', payload);
       setPresenceSnapshot(payload.presenceMap);
     }
 
     // ── Register handlers ───────────────────────────────────────────────────
+    // presence:snapshot must be registered before connect so the response is
+    // caught when handleConnect emits presence:contacts on reconnect.
+    socket.on('presence:snapshot', handlePresenceSnapshot);
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('connect_error', handleConnectError);
@@ -139,7 +151,6 @@ export default function SocketProvider() {
     socket.on('conversation.participant_left', handleParticipantLeft);
     socket.on('user.online', handleUserOnline);
     socket.on('user.offline', handleUserOffline);
-    socket.on('presence:snapshot', handlePresenceSnapshot);
 
     // If already connected when this effect mounts, trigger a manual connect
     // event so rooms are joined immediately without waiting for reconnect.

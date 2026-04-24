@@ -4,6 +4,7 @@ import type {
   Conversation,
   ConversationParticipant,
   Message,
+  PresenceMap,
 } from '@/lib/chat/chat.types';
 
 interface MessagesSlice {
@@ -37,10 +38,11 @@ interface ChatStore {
 
   // ── Presence ───────────────────────────────────────────
   onlineUsers: Set<string>;
+  hasPresenceSnapshot: boolean;
   setUserOnline: (userId: string) => void;
   setUserOffline: (userId: string) => void;
   resetPresence: () => void;
-  setPresenceSnapshot: (presenceMap: Record<string, boolean>) => void;
+  setPresenceSnapshot: (presenceMap: PresenceMap) => void;
 
   // ── UI ─────────────────────────────────────────────────
   errorMessage: string | null;
@@ -187,6 +189,7 @@ export const useChatStore = create<ChatStore>()(
 
       // ── Presence ───────────────────────────────────────────
       onlineUsers: new Set(),
+      hasPresenceSnapshot: false,
       setUserOnline: (userId) =>
         set((s) => {
           const next = new Set(s.onlineUsers);
@@ -199,14 +202,14 @@ export const useChatStore = create<ChatStore>()(
           next.delete(userId);
           return { onlineUsers: next };
         }),
-      resetPresence: () => set({ onlineUsers: new Set() }),
+      resetPresence: () => set({ onlineUsers: new Set(), hasPresenceSnapshot: false }),
       setPresenceSnapshot: (presenceMap) =>
         set(() => {
           const next = new Set<string>();
-          for (const [userId, isOnline] of Object.entries(presenceMap)) {
-            if (isOnline) next.add(userId);
+          for (const [userId, entry] of Object.entries(presenceMap)) {
+            if (entry.isOnline) next.add(userId);
           }
-          return { onlineUsers: next };
+          return { onlineUsers: next, hasPresenceSnapshot: true };
         }),
 
       // ── UI ─────────────────────────────────────────────────

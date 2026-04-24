@@ -47,6 +47,11 @@ export interface MessagePage {
   nextCursor: string | null;
 }
 
+export interface PresenceEntry {
+  username: string;
+  isOnline: boolean;
+}
+
 export interface PresenceMap {
-  [userId: string]: boolean;
+  [userId: string]: PresenceEntry;
 }
