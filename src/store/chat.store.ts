@@ -47,6 +47,8 @@ interface ChatStore {
   // ── UI ─────────────────────────────────────────────────
   errorMessage: string | null;
   setError: (msg: string | null) => void;
+  notification: { message: string; severity: 'error' | 'success' | 'info' | 'warning' } | null;
+  setNotification: (n: ChatStore['notification']) => void;
 
   // ── Members panel ──────────────────────────────────────
   membersPanelOpen: boolean;
@@ -214,7 +216,9 @@ export const useChatStore = create<ChatStore>()(
 
       // ── UI ─────────────────────────────────────────────────
       errorMessage: null,
-      setError: (msg) => set({ errorMessage: msg }, false, 'setError'),
+      setError: (msg) => set({ errorMessage: msg, notification: msg ? { message: msg, severity: 'error' } : null }, false, 'setError'),
+      notification: null,
+      setNotification: (n) => set({ notification: n }, false, 'setNotification'),
 
       // ── Members panel ──────────────────────────────────────
       membersPanelOpen: getInitialMembersPanelOpen(),
@@ -243,6 +247,7 @@ export const useChatStore = create<ChatStore>()(
           messagesByConvId: {},
           onlineUsers: new Set(),
           errorMessage: null,
+          notification: null,
           replyingTo: null,
         }),
     }),

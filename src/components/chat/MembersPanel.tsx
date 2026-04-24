@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Avatar from '@mui/material/Avatar';
@@ -12,10 +13,12 @@ import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
+import AddOutlined from '@mui/icons-material/AddOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
 import { removeParticipant } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '../UserAvatar';
+import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
 
 interface Props {
   conversation: Conversation;
@@ -59,7 +62,9 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
   const validParticipants = participants.filter((p) => p.user?.id);
 
   const myRole = participants.find((p) => p.user.id === currentUserId)?.role;
-  const canRemove = myRole === 'OWNER' || myRole === 'ADMIN';
+  const canManage = myRole === 'OWNER' || myRole === 'ADMIN';
+
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   async function handleRemove(userId: string) {
     try {
@@ -84,15 +89,23 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
         overflow: 'hidden',
       }}
     >
-      <Box sx={{ px: 2, py: 1.5, flexShrink: 0 }}>
+      <Box sx={{ px: 2, py: 1.5, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography variant="body2" fontWeight={700}>
           Members{' '}
           <Typography component="span" variant="caption" color="text.disabled">
             ({conversation.participants.length})
           </Typography>
         </Typography>
+        {canManage && (
+          <Tooltip title="Add member">
+            <IconButton size="small" onClick={() => setInviteOpen(true)} sx={{ width: 22, height: 22, border: '1px solid', borderColor: 'divider' }}>
+              <AddOutlined sx={{ fontSize: 14 }} />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
       <Divider />
+      <InviteParticipantsDialog open={inviteOpen} conversation={conversation} onClose={() => setInviteOpen(false)} />
       <List disablePadding sx={{ overflowY: 'auto', flex: 1 }}>
         {validParticipants.map((p, idx) => (
           <ListItem
@@ -100,7 +113,7 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
             disableGutters
             sx={{ px: 1.5, py: 0.75 }}
             secondaryAction={
-              canRemove && p.user.id !== currentUserId ? (
+              canManage && p.user.id !== currentUserId ? (
                 <Tooltip title="Remove">
                   <IconButton
                     size="small"

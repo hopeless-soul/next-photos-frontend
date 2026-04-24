@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { getConversation } from '@/lib/api/chat.api';
@@ -59,6 +61,8 @@ export default function ConversationView({ conversationId }: Props) {
   const toggleMembersPanel = useChatStore((s) => s.toggleMembersPanel);
   const replyingTo = useChatStore((s) => s.replyingTo);
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
+  const notification = useChatStore((s) => s.notification);
+  const setNotification = useChatStore((s) => s.setNotification);
 
   // Read live conversation directly from store — updated by fetch below and socket events
   const conversation = useChatStore((s) =>
@@ -132,6 +136,22 @@ export default function ConversationView({ conversationId }: Props) {
       {isGroup && membersPanelOpen && (
         <MembersPanel conversation={conversation} currentUserId={currentUser.id} />
       )}
+
+      <Snackbar
+        open={!!notification}
+        autoHideDuration={4000}
+        onClose={() => setNotification(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          severity={notification?.severity ?? 'info'}
+          onClose={() => setNotification(null)}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {notification?.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

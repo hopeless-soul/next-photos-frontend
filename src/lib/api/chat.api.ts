@@ -23,7 +23,7 @@ export const updateConversation = (
   api.patch<Conversation>(`/conversations/${id}`, dto).then(r => r.data);
 
 export const inviteParticipants = (conversationId: string, participantIds: string[]): Promise<void> =>
-  api.post(`/conversations/${conversationId}/participants`, { participantIds }).then(() => undefined);
+  api.post(`/conversations/${conversationId}/participants`, { userIds: participantIds }).then(() => undefined);
 
 export const leaveConversation = (conversationId: string): Promise<void> =>
   api.delete(`/conversations/${conversationId}/participants/me`).then(() => undefined);

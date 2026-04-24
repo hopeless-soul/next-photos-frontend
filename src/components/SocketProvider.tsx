@@ -20,6 +20,7 @@ export default function SocketProvider() {
   const setUserOffline = useChatStore((s) => s.setUserOffline);
   const resetPresence = useChatStore((s) => s.resetPresence);
   const setPresenceSnapshot = useChatStore((s) => s.setPresenceSnapshot);
+  const setNotification = useChatStore((s) => s.setNotification);
 
   useEffect(() => {
     if (!token) return;
@@ -110,16 +111,19 @@ export default function SocketProvider() {
     function handleParticipantAdded(p: ConversationParticipant & { conversationId?: string }) {
       console.log('[Socket] conversation.participant_added', p);
       if (p.conversationId) addParticipant(p.conversationId, p);
+      setNotification({ message: `${p.user?.username ?? 'Someone'} joined the conversation.`, severity: 'info' });
     }
 
     function handleParticipantRemoved(payload: { userId: string; conversationId?: string }) {
       console.log('[Socket] conversation.participant_removed', payload);
       if (payload.conversationId) removeParticipant(payload.conversationId, payload.userId);
+      setNotification({ message: 'A participant was removed from the conversation.', severity: 'info' });
     }
 
     function handleParticipantLeft(payload: { userId: string; conversationId?: string }) {
       console.log('[Socket] conversation.participant_left', payload);
       if (payload.conversationId) removeParticipant(payload.conversationId, payload.userId);
+      setNotification({ message: 'A participant left the conversation.', severity: 'info' });
     }
 
     function handleUserOnline(payload: { userId: string }) {
