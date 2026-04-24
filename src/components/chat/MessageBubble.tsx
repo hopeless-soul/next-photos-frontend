@@ -98,10 +98,7 @@ export default function MessageBubble({
     } catch {
       setError('Failed to delete message.');
     }
-  }
-
-  console.log("message: ", message);
-  
+  }  
 
   return (
     <Box

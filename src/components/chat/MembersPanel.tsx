@@ -15,14 +15,16 @@ import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
 import { removeParticipant } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
+import UserAvatar from '../UserAvatar';
 
 interface Props {
   conversation: Conversation;
   currentUserId: string;
 }
 
-function PresenceDot({ userId }: { userId: string }) {
-  const online = useChatStore(selectOnline(userId));
+function PresenceDot({ userId, forceValue }: { userId?: string; forceValue?: boolean }) {
+  const storeOnline = useChatStore(selectOnline(userId ?? ''));
+  const online = forceValue !== undefined ? forceValue : storeOnline;
   return (
     <Box
       sx={{
@@ -41,12 +43,22 @@ function PresenceDot({ userId }: { userId: string }) {
   );
 }
 
+function PresenceStatusLabel({ userId, forceValue }: { userId?: string; forceValue?: boolean }) {
+  const storeOnline = useChatStore(selectOnline(userId ?? ''));
+  const online = forceValue !== undefined ? forceValue : storeOnline;
+  return (
+    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'} sx={{ mt: -0.5 }}>
+      {online ? 'Online' : 'Offline'}
+    </Typography>
+  );
+}
+
 export default function MembersPanel({ conversation, currentUserId }: Props) {
   const setError = useChatStore((s) => s.setError);
   const { participants } = conversation;
-  const validParticipants = participants.filter((p) => p.userId);
+  const validParticipants = participants.filter((p) => p.user?.id);
 
-  const myRole = participants.find((p) => p.userId === currentUserId)?.role;
+  const myRole = participants.find((p) => p.user.id === currentUserId)?.role;
   const canRemove = myRole === 'OWNER' || myRole === 'ADMIN';
 
   async function handleRemove(userId: string) {
@@ -61,7 +73,8 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
   return (
     <Box
       sx={{
-        width: 220,
+        // width: 220,
+        width: 240,
         flexShrink: 0,
         display: 'flex',
         flexDirection: 'column',
@@ -75,7 +88,7 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
         <Typography variant="body2" fontWeight={700}>
           Members{' '}
           <Typography component="span" variant="caption" color="text.disabled">
-            ({validParticipants.length})
+            ({conversation.participants.length})
           </Typography>
         </Typography>
       </Box>
@@ -83,16 +96,16 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
       <List disablePadding sx={{ overflowY: 'auto', flex: 1 }}>
         {validParticipants.map((p, idx) => (
           <ListItem
-            key={`${conversation.id}-${p.userId}-${idx}`}
+            key={`${conversation.id}-${p.user.id}-${idx}`}
             disableGutters
             sx={{ px: 1.5, py: 0.75 }}
             secondaryAction={
-              canRemove && p.userId !== currentUserId ? (
+              canRemove && p.user.id !== currentUserId ? (
                 <Tooltip title="Remove">
                   <IconButton
                     size="small"
                     edge="end"
-                    onClick={() => handleRemove(p.userId)}
+                    onClick={() => handleRemove(p.user.id)}
                     sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
                   >
                     <PersonRemoveOutlined sx={{ fontSize: 15 }} />
@@ -103,37 +116,28 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
           >
             <ListItemAvatar sx={{ minWidth: 44 }}>
               <Box sx={{ position: 'relative', display: 'inline-block' }}>
-                <Avatar
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    bgcolor: 'primary.main',
-                    fontSize: '0.7rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  {p.user?.username?.slice(0, 2).toUpperCase() ?? '?'}
-                </Avatar>
-                <PresenceDot userId={p.userId} />
+                <UserAvatar
+                  username={p.user?.username ?? 'Unknown'}
+                />
+                <PresenceDot userId={p.user.id} forceValue={currentUserId === p.user.id ? true : undefined} />
               </Box>
             </ListItemAvatar>
-            <ListItemText
-              primary={
-                <Typography variant="caption" fontWeight={600} noWrap>
-                  {p.user?.username ?? 'Unknown'}
-                  {p.userId === currentUserId && (
-                    <Typography component="span" variant="caption" color="text.disabled" sx={{ ml: 0.5 }}>
-                      (you)
-                    </Typography>
-                  )}
-                </Typography>
-              }
-              sx={{ m: 0, minWidth: 0 }}
-            />
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+              <Typography variant="body2" fontWeight={600} noWrap>
+                {p.user?.username ?? 'Unknown'}
+                {currentUserId === p.user.id ? (
+                  <Typography variant="caption" fontStyle='italic' color={'text.disabled'} sx={{ mt: -0.5 }}>
+                    {'  (You)'}
+                  </Typography>
+                ) : null}
+
+              </Typography>
+              <PresenceStatusLabel userId={p.user.id} forceValue={currentUserId === p.user.id ? true : undefined} />
+            </Box>
             <Chip
               label={p.role}
               size="small"
-              color={p.role === 'MEMBER' ? 'default' : 'warning'}
+              color={p.role === 'MEMBER' ? 'default' : 'secondary'}
               sx={{ fontSize: '0.6rem', height: 18, ml: 0.5, flexShrink: 0 }}
             />
           </ListItem>

@@ -8,6 +8,7 @@ import type { Message, Conversation, ConversationParticipant, PresenceMap } from
 
 export default function SocketProvider() {
   const token = useAuthStore((s) => s.token);
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const appendMessage = useChatStore((s) => s.appendMessage);
   const updateMessage = useChatStore((s) => s.updateMessage);
   const softDeleteMessage = useChatStore((s) => s.softDeleteMessage);
@@ -33,6 +34,7 @@ export default function SocketProvider() {
       console.log('[Socket] Connected');
       console.log('[Socket] Socket ID:', socket.id);
       resetPresence();
+      if (currentUserId) setUserOnline(currentUserId);
 
       socket.emit('presence:contacts', {});
       console.log('[Socket] Emitted presence:contacts');

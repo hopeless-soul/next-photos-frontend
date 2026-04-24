@@ -63,10 +63,7 @@ export default function ConversationView({ conversationId }: Props) {
   // Read live conversation directly from store — updated by fetch below and socket events
   const conversation = useChatStore((s) =>
     s.conversations.find((c) => c.id === conversationId) ?? null
-  );
-
-  console.log('conversation: ', conversation);
-  
+  );  
 
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState(false);
