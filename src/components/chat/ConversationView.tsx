@@ -59,6 +59,7 @@ export default function ConversationView({ conversationId }: Props) {
   const upsertConversation = useChatStore((s) => s.upsertConversation);
   const membersPanelOpen = useChatStore((s) => s.membersPanelOpen);
   const toggleMembersPanel = useChatStore((s) => s.toggleMembersPanel);
+  const toggleMessagesDisplayMode = useChatStore((s) => s.toggleMessagesDisplayMode);
   const replyingTo = useChatStore((s) => s.replyingTo);
   const setReplyingTo = useChatStore((s) => s.setReplyingTo);
   const notification = useChatStore((s) => s.notification);
@@ -67,7 +68,7 @@ export default function ConversationView({ conversationId }: Props) {
   // Read live conversation directly from store — updated by fetch below and socket events
   const conversation = useChatStore((s) =>
     s.conversations.find((c) => c.id === conversationId) ?? null
-  );  
+  );
 
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState(false);
@@ -120,6 +121,7 @@ export default function ConversationView({ conversationId }: Props) {
           conversation={conversation}
           currentUser={currentUser}
           onToggleMembers={isGroup ? toggleMembersPanel : undefined}
+          onToggleMessagesDisplayMode={toggleMessagesDisplayMode}
         />
         <MessageFeed
           key={conversationId}

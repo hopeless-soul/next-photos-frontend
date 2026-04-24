@@ -54,6 +54,10 @@ interface ChatStore {
   membersPanelOpen: boolean;
   toggleMembersPanel: () => void;
 
+  // ── Messages display mode ──────────────────────────────
+  messagesDisplayMode: 'right-side' | 'left-side';
+  toggleMessagesDisplayMode: () => void;
+
   // ── Reply ──────────────────────────────────────────────
   replyingTo: Message | null;
   setReplyingTo: (msg: Message | null) => void;
@@ -65,6 +69,12 @@ interface ChatStore {
 function getInitialMembersPanelOpen(): boolean {
   if (typeof window === 'undefined') return true;
   return localStorage.getItem('membersPanelOpen') !== 'false';
+}
+
+function getInitialMessagesDisplayMode(): 'right-side' | 'left-side' {
+  if (typeof window === 'undefined') return 'right-side';
+  const stored = localStorage.getItem('messagesDisplayMode');
+  return stored === 'left-side' ? 'left-side' : 'right-side';
 }
 
 export const useChatStore = create<ChatStore>()(
@@ -233,6 +243,21 @@ export const useChatStore = create<ChatStore>()(
           },
           false,
           'toggleMembersPanel',
+        ),
+
+      // ── Messages display mode ──────────────────────────────
+      messagesDisplayMode: getInitialMessagesDisplayMode(),
+      toggleMessagesDisplayMode: () =>
+        set(
+          (s) => {
+            const next = s.messagesDisplayMode === 'right-side' ? 'left-side' : 'right-side';
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('messagesDisplayMode', next);
+            }
+            return { messagesDisplayMode: next };
+          },
+          false,
+          'toggleMessagesDisplayMode',
         ),
 
       // ── Reply ──────────────────────────────────────────────

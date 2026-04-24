@@ -76,6 +76,8 @@ export default function MessageBubble({
   const avatarColor = getAvatarColor(message.author.username);
   const bubbleIndent = AVATAR_SIZE + ROW_GAP + 5;
 
+  const messagesDisplayMode = useChatStore((s) => s.messagesDisplayMode); // 'right-side' | 'left-side'
+
   async function handleEdit() {
     const trimmed = editContent.trim();
     if (!trimmed || trimmed === message.content) {
@@ -107,12 +109,13 @@ export default function MessageBubble({
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        alignItems: isOwn ? 'flex-end' : 'flex-start',
+        alignItems:  (isOwn && messagesDisplayMode === 'right-side') ? 'flex-end' : 'flex-start',
         px: 2,
         py: 0.2,
+        // mb: showAvatar ? 0.2 : -2,
       }}
     >
-      {isGroup && showAuthor && !isOwn && !isDeleted && (
+      {isGroup && showAuthor && (!isOwn || messagesDisplayMode === 'left-side') && !isDeleted && (
         <Typography
           variant="caption"
           fontWeight={700}
@@ -129,7 +132,7 @@ export default function MessageBubble({
       <Box
         sx={{
           display: 'flex',
-          flexDirection: isOwn ? 'row-reverse' : 'row',
+          flexDirection: (isOwn && messagesDisplayMode === 'right-side') ? 'row-reverse' : 'row',
           alignItems: 'center',
           gap: `${ROW_GAP}px`,
           maxWidth: '68%',
@@ -137,8 +140,9 @@ export default function MessageBubble({
         }}
       >
         {/* Avatar slot */}
-        <Box sx={{ width: isOwn ? 0 : AVATAR_SIZE, flexShrink: 0 }}>
-          {showAvatar && !isOwn && (
+        <Box sx={
+          { width: (isOwn && messagesDisplayMode === 'right-side') ? 0 : AVATAR_SIZE, flexShrink: 0, alignSelf: 'flex-end' }}>
+          {(!isOwn || messagesDisplayMode === 'left-side') && (
             <UserAvatar
               username={message.author.username}
               avatarUrl={message.author.avatarUrl}
@@ -237,9 +241,9 @@ export default function MessageBubble({
               position: 'absolute',
               // top: -32,
               bottom: -16,
-              ...(isOwn
+              ...((isOwn && messagesDisplayMode === 'right-side')
                 ? { left: -88+8 }
-                : { right: -16 }),
+                : { right: isOwn ? +16-88 : -16 }),
               display: 'flex',
               alignItems: 'center',
               gap: 0.25,

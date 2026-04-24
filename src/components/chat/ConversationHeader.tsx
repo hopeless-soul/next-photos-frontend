@@ -25,11 +25,13 @@ import type { User } from '@/lib/api/users.api';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
 import EditGroupDialog from './dialogs/EditGroupDialog';
 import UserAvatar from '../UserAvatar';
+import { CompareOutlined } from '@mui/icons-material';
 
 interface Props {
   conversation: Conversation;
   currentUser: User;
   onToggleMembers?: () => void;
+  onToggleMessagesDisplayMode?: () => void;
 }
 
 function getInitials(name: string): string {
@@ -43,7 +45,7 @@ function getInitials(name: string): string {
 function DmStatusLabel({ userId }: { userId: string }) {
   const online = useChatStore(selectOnline(userId));
   return (
-    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'} sx={{mt: -0.5}}>
+    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'} sx={{ mt: -0.5 }}>
       {online ? 'Online' : 'Offline'}
     </Typography>
   );
@@ -91,7 +93,7 @@ function PresenceDot({ userId }: { userId: string | null }) {
   );
 }
 
-export default function ConversationHeader({ conversation, currentUser, onToggleMembers }: Props) {
+export default function ConversationHeader({ conversation, currentUser, onToggleMembers, onToggleMessagesDisplayMode }: Props) {
   const router = useRouter();
   const removeConversation = useChatStore((s) => s.removeConversation);
   const setError = useChatStore((s) => s.setError);
@@ -186,6 +188,12 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
             </Typography>
           ) : null}
         </Box>
+
+        <Tooltip title="Toggle conversation view">
+          <IconButton size="small" onClick={onToggleMessagesDisplayMode}>
+            <CompareOutlined fontSize="small" />
+          </IconButton>
+        </Tooltip>
 
         {isGroup && onToggleMembers && (
           <Tooltip title="Toggle members">
