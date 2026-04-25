@@ -243,7 +243,7 @@ export default function MessageFeed({ conversation, onReply }: Props) {
           py: 1.5,
           // Custom scrollbar
           scrollbarWidth: 'thin',
-          scrollbarColor: '#4f46e5 transparent',
+          scrollbarColor: 'rgb(64, 64, 64) transparent',
           '&::-webkit-scrollbar': {
             width: 6,
           },
@@ -251,14 +251,13 @@ export default function MessageFeed({ conversation, onReply }: Props) {
             background: 'transparent',
           },
           '&::-webkit-scrollbar-thumb': {
-            background: 'linear-gradient(180deg, #6366f1 0%, #4f46e5 50%, #7c3aed 100%)',
+            background: 'linear-gradient(180deg, #7c7ed6 0%, #6c6abf 50%, #8a74c2 100%)',
             borderRadius: 8,
             border: '1px solid rgba(99,102,241,0.2)',
             boxShadow: '0 0 6px rgba(99,102,241,0.4)',
           },
           '&::-webkit-scrollbar-thumb:hover': {
-            background: 'linear-gradient(180deg, #818cf8 0%, #6366f1 50%, #8b5cf6 100%)',
-            boxShadow: '0 0 10px rgba(99,102,241,0.7)',
+            filter: 'brightness(1.3)',
           },
         }}
       >
