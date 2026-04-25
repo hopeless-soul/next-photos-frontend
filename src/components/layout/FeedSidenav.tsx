@@ -82,7 +82,7 @@ export default function FeedSidenav() {
         }}
       >
         <Tooltip title="Search users" placement="right" arrow>
-          <Box ref={anchorRef} sx={iconBtn} onClick={() => setSearchOpen((o) => !o)}>
+          <Box ref={anchorRef} sx={iconBtn} onClick={() => {router.push('/search')}}>
             <SearchOutlined sx={{ fontSize: ICON_PX }} />
           </Box>
         </Tooltip>

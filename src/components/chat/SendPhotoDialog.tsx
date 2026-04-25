@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -13,10 +13,12 @@ import Avatar from '@mui/material/Avatar';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import { useChatStore } from '@/store/chat.store';
+import { useAuthStore } from '@/store/auth.store';
 import { sendMessage, getConversations } from '@/lib/api/chat.api';
-import { useEffect } from 'react';
-import type { Conversation } from '@/lib/chat/chat.types';
+import type { Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
+import UserAvatar from '@/components/UserAvatar';
 
 interface Props {
   open: boolean;
@@ -26,20 +28,22 @@ interface Props {
   photoTitle?: string | null;
 }
 
-function convDisplayName(conv: Conversation, currentUserId: string): string {
-  if (conv.type === 'group') return conv.name ?? 'Group';
-  const other = conv.participants.find((p) => p.userId !== currentUserId);
-  return other?.user?.username ?? 'Direct message';
+function getOtherParty(conv: Conversation, currentUserId: string): ConversationParticipant | null {
+  if (conv.type !== 'direct') return null;
+  return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
 }
 
-function convInitials(name: string): string {
-  return name.slice(0, 2).toUpperCase();
+function convDisplayName(conv: Conversation, currentUserId: string): string {
+  if (conv.type === 'group') return conv.name ?? 'Group';
+  const other = getOtherParty(conv, currentUserId);
+  return other?.user?.username ?? 'Direct message';
 }
 
 export default function SendPhotoDialog({ open, onClose, photoId, photoUrl, photoTitle }: Props) {
   const conversations = useChatStore((s) => s.conversations);
   const setConversations = useChatStore((s) => s.setConversations);
-  const currentUserId = useChatStore((s) => s.conversations[0]?.participants[0]?.userId ?? '');
+  const setNotification = useChatStore((s) => s.setNotification);
+  const currentUserId = useAuthStore((s) => s.user?.id ?? '');
 
   const [selected, setSelected] = useState<string | null>(null);
   const [optionalMsg, setOptionalMsg] = useState('');
@@ -73,7 +77,7 @@ export default function SendPhotoDialog({ open, onClose, photoId, photoUrl, phot
       setSent(true);
       setTimeout(handleClose, 800);
     } catch {
-      // ignore
+      setNotification({ message: 'Failed to send. Please try again.', severity: 'error' });
     } finally {
       setSending(false);
     }
@@ -106,6 +110,8 @@ export default function SendPhotoDialog({ open, onClose, photoId, photoUrl, phot
             {conversations.map((conv) => {
               const name = convDisplayName(conv, currentUserId);
               const isSelected = selected === conv.id;
+              const otherParty = getOtherParty(conv, currentUserId);
+
               return (
                 <Box
                   key={conv.id}
@@ -127,11 +133,20 @@ export default function SendPhotoDialog({ open, onClose, photoId, photoUrl, phot
                     transition: 'all 0.12s',
                   }}
                 >
-                  <Avatar sx={{ width: 40, height: 40, bgcolor: isSelected ? 'primary.main' : 'action.disabledBackground', fontSize: '0.75rem' }}>
-                    {conv.avatar ? (
-                      <Box component="img" src={conv.avatar} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : convInitials(name)}
-                  </Avatar>
+                  {conv.type === 'direct' ? (
+                    <UserAvatar
+                      username={otherParty?.user?.username}
+                      avatarUrl={otherParty?.user?.avatarUrl ?? null}
+                      size={40}
+                      fontSize={12}
+                    />
+                  ) : conv.avatar ? (
+                    <Avatar src={conv.avatar} sx={{ width: 40, height: 40 }} />
+                  ) : (
+                    <Avatar sx={{ width: 40, height: 40, bgcolor: 'primary.main' }}>
+                      <GroupOutlined fontSize="small" />
+                    </Avatar>
+                  )}
                   <Typography variant="caption" noWrap sx={{ width: '100%', textAlign: 'center', fontSize: '0.65rem' }}>
                     {name}
                   </Typography>
