@@ -58,17 +58,18 @@ export default function ChatSidebar() {
           <IconButton sx={{ p: 0 }} >
             <ArrowBackIosOutlined sx={{ fontSize: 16 }} />
           </IconButton>
-          <Typography variant="h6" fontWeight={700}  sx={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Typography variant="h6" fontWeight={700} sx={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 0.5 }}>
             Messages
           </Typography>
         </Box>
-        <Tooltip title="New conversation">
-          <IconButton size="small" onClick={() => setNewConvOpen(true)}>
-            <AddCommentOutlined fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        {user?.roles.includes('admin') && (
+          <Tooltip title="New conversation">
+            <IconButton size="small" onClick={() => setNewConvOpen(true)}>
+              <AddCommentOutlined fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
-
       <Divider />
 
       {/* Conversation list */}

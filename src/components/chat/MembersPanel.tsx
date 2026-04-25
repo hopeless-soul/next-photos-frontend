@@ -15,7 +15,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import StarOutlined from '@mui/icons-material/StarOutlined';
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
-import { removeParticipant, updateParticipantRole } from '@/lib/api/chat.api';
+import { removeParticipant, updateParticipantRole, getConversation } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '../UserAvatar';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
@@ -58,6 +58,7 @@ function PresenceStatusLabel({ userId, forceValue }: { userId?: string; forceVal
 
 export default function MembersPanel({ conversation, currentUserId }: Props) {
   const setError = useChatStore((s) => s.setError);
+  const upsertConversation = useChatStore((s) => s.upsertConversation);
   const updateParticipantRoleStore = useChatStore((s) => s.updateParticipantRole);
   const { participants } = conversation;
   const validParticipants = participants.filter((p) => p.user?.id);
@@ -72,6 +73,7 @@ export default function MembersPanel({ conversation, currentUserId }: Props) {
   async function handleRemove(userId: string) {
     try {
       await removeParticipant(conversation.id, userId);
+      getConversation(conversation.id).then(upsertConversation).catch(() => {});
     } catch {
       setError('Failed to remove participant.');
     }

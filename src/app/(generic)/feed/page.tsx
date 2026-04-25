@@ -7,7 +7,7 @@ import {
     FavoriteBorderOutlined, FavoriteOutlined,
     ChatBubbleOutlineOutlined,
     BookmarkBorderOutlined, BookmarkOutlined,
-    MoreHorizOutlined,
+    SendOutlined,
 } from '@mui/icons-material';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +24,7 @@ import NextLink from 'next/link';
 import UserAvatar from '@/components/UserAvatar';
 import { Link } from '@mui/material';
 import PhotoPopup from '@/components/PhotoPopup';
+import SendPhotoDialog from '@/components/chat/SendPhotoDialog';
 
 function useFeedPhotos() {
     return useQuery({
@@ -56,6 +57,7 @@ function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (ph
     const [liked, setLiked] = useState(photo.hasLiked ?? false);
     const [likeCount, setLikeCount] = useState(photo.likeCount ?? 0);
     const [saved, setSaved] = useState(photo.isSaved ?? false);
+    const [sendDialogOpen, setSendDialogOpen] = useState(false);
 
     // Sync if the photo prop updates (e.g. after query refetch)
     useEffect(() => {
@@ -118,9 +120,16 @@ function PostCard({ photo, onCommentClick }: { photo: Photo; onCommentClick: (ph
                         </Typography>
                     </Box>
                 </Box>
-                <Tooltip title="More options">
-                    <IconButton size="small"><MoreHorizOutlined fontSize="small" /></IconButton>
+                <Tooltip title="Send to chat">
+                    <IconButton size="small" onClick={() => setSendDialogOpen(true)}><SendOutlined fontSize="small" /></IconButton>
                 </Tooltip>
+                <SendPhotoDialog
+                    open={sendDialogOpen}
+                    onClose={() => setSendDialogOpen(false)}
+                    photoId={photo.id}
+                    photoUrl={photo.url}
+                    photoTitle={photo.title}
+                />
             </Box>
 
             {/* Image — click opens popup */}

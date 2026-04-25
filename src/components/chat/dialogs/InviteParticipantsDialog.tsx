@@ -15,7 +15,7 @@ import Avatar from '@mui/material/Avatar';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import { useChatStore } from '@/store/chat.store';
-import { inviteParticipants } from '@/lib/api/chat.api';
+import { inviteParticipants, getConversation } from '@/lib/api/chat.api';
 import { usersApi, type User } from '@/lib/api/users.api';
 import type { Conversation } from '@/lib/chat/chat.types';
 
@@ -27,6 +27,7 @@ interface Props {
 
 export default function InviteParticipantsDialog({ open, conversation, onClose }: Props) {
   const setError = useChatStore((s) => s.setError);
+  const upsertConversation = useChatStore((s) => s.upsertConversation);
 
   const [mode, setMode] = useState<'username' | 'uuid'>('username');
   const [inputValue, setInputValue] = useState('');
@@ -77,6 +78,7 @@ export default function InviteParticipantsDialog({ open, conversation, onClose }
     setSubmitting(true);
     try {
       await inviteParticipants(conversation.id, [userId]);
+      getConversation(conversation.id).then(upsertConversation).catch(() => {});
       handleClose();
     } catch {
       setError('Failed to invite participant.');

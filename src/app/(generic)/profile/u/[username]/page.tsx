@@ -118,19 +118,6 @@ export default function PublicProfilePage() {
                             <Typography variant="body2" color="text.secondary">
                                 {user.email}
                             </Typography>
-                            {currentUserId && currentUserId !== user.id && (
-                                <Button
-                                    size="small"
-                                    variant="contained"
-                                    disableElevation
-                                    startIcon={messaging ? <CircularProgress size={14} /> : <ChatBubbleOutlineOutlined fontSize="small" />}
-                                    onClick={handleMessage}
-                                    disabled={messaging}
-                                    sx={{ ml: 'auto', textTransform: 'none', borderRadius: 2 }}
-                                >
-                                    Message
-                                </Button>
-                            )}
                         </Box>
 
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -146,6 +133,22 @@ export default function PublicProfilePage() {
                         <Typography variant="caption" color="text.disabled">
                             Joined {format(new Date(user.createdAt), 'MMMM yyyy')}
                         </Typography>
+
+                        <Box sx={{ display: 'flex', gap: 1, mt: 2}}>
+                            {currentUserId && currentUserId !== user.id && (
+                                <Button
+                                    size="small"
+                                    variant="contained"
+                                    disableElevation
+                                    startIcon={messaging ? <CircularProgress size={14} /> : <ChatBubbleOutlineOutlined fontSize="small" />}
+                                    onClick={handleMessage}
+                                    disabled={messaging}
+                                    sx={{ textTransform: 'none', borderRadius: 2 }}
+                                >
+                                    Message
+                                </Button>
+                            )}
+                        </Box>
                     </Box>
                 </Box>
 

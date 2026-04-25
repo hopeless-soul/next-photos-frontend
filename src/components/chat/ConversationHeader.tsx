@@ -106,7 +106,7 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editGroupOpen, setEditGroupOpen] = useState(false);
 
-  const myRole = conversation.participants.find((p) => p.userId === currentUser.id)?.role;
+  const myRole = conversation.participants.find((p) => p.user.id === currentUser.id)?.role;
   const isAdminOrOwner = myRole === 'OWNER' || myRole === 'ADMIN';
   const isGroup = conversation.type === 'group';
 
@@ -243,7 +243,7 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
       >
         {isAdminOrOwner && isGroup && (
           <MenuItem onClick={() => { setAnchorEl(null); setInviteOpen(true); }}>
-            Invite people
+            Ivite peopnle
           </MenuItem>
         )}
         {isAdminOrOwner && isGroup && (

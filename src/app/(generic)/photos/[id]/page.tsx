@@ -142,12 +142,23 @@ export default function PhotoPreviewPage() {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
-
-            <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', px: 2, pt: 3, pb: 6 }}>
-                <IconButton onClick={() => router.back()} sx={{ mb: 1 }}>
+            <Box sx={{
+                flex: 1,
+                maxWidth: 1100,
+                mx: 'auto',
+                my: { xs: 0, md: 1, lg: 4 },
+                width: '100%',
+                px: 2,
+                pt: 3,
+                pb: 6,
+                display: 'flex',
+                flexDirection: 'row',
+                gap: 1,
+                alignItems: 'stretch',
+            }}>
+                <IconButton onClick={() => router.back()} sx={{ mb: 1, alignSelf: 'flex-start' }}>
                     <ArrowBackOutlined />
                 </IconButton>
-
                 <Box
                     sx={{
                         display: 'flex',
@@ -156,7 +167,8 @@ export default function PhotoPreviewPage() {
                         borderColor: 'divider',
                         borderRadius: 2,
                         overflow: 'hidden',
-                        minHeight: { md: 520 },
+                        width: '100%',
+                        flex: 1,
                     }}
                 >
                     {/* Left: image */}
@@ -177,7 +189,6 @@ export default function PhotoPreviewPage() {
                             sx={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', maxHeight: 600 }}
                         />
                     </Box>
-
                     {/* Right: meta + comments */}
                     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                         {/* Header */}
@@ -215,7 +226,7 @@ export default function PhotoPreviewPage() {
                                 />
                                 <Box>
                                     <Typography variant="caption" fontWeight={700} sx={{ mr: 0.75 }}>
-                                        {photo.author?.username} 
+                                        {photo.author?.username}
                                     </Typography>
                                     <Typography variant="caption">• {photo.title}</Typography>
                                     {photo.description && (
