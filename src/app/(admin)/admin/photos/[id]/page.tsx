@@ -54,7 +54,7 @@ export default function AdminPhotoEditPage() {
 
     const { data: photo, isLoading } = useQuery({
         queryKey: ['photos', photoId],
-        queryFn: () => photosApi.getOne(photoId),
+        queryFn: () => photosApi.getOne(id),
     });
 
     // ── mutations ─────────────────────────────────────────────────────────────
