@@ -167,21 +167,32 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
       >
         <Box sx={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
           {conversation.type === 'group' ? (
-            <Avatar
-              sx={{
-                width: 32,
-                height: 32,
-                bgcolor: 'primary.main',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-              }}
-            >
-              {conversation.type === 'group' ? (
-                <GroupOutlined sx={{ fontSize: 16 }} />
-              ) : (
-                initials
-              )}
-            </Avatar>
+            conversation.avatar ? (
+              <UserAvatar
+                username={conversation.name ?? 'Group conversation'}
+                avatarUrl={conversation.avatar}
+                size={32}
+                fontSize={14}
+              />
+            ) : (
+              <Avatar
+                sx={{
+                  width: 32,
+                  height: 32,
+                  bgcolor: 'primary.main',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                }}
+              >
+                {
+                  conversation.type === 'group' ? (
+                    <GroupOutlined sx={{ fontSize: 16 }} />
+                  ) : (
+                    initials
+                  )
+                }
+              </Avatar>
+            )
           ) : conversation.type === 'direct' ? (
             <UserAvatar
               username={displayName}
@@ -233,7 +244,7 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
             </IconButton>
           </Tooltip>
         )}
-      </Box>
+      </Box >
 
       <Menu
         anchorEl={anchorEl}
@@ -294,21 +305,25 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
         </DialogActions>
       </Dialog>
 
-      {isGroup && (
-        <InviteParticipantsDialog
-          open={inviteOpen}
-          conversation={conversation}
-          onClose={() => setInviteOpen(false)}
-        />
-      )}
+      {
+        isGroup && (
+          <InviteParticipantsDialog
+            open={inviteOpen}
+            conversation={conversation}
+            onClose={() => setInviteOpen(false)}
+          />
+        )
+      }
 
-      {isGroup && (
-        <EditGroupDialog
-          open={editGroupOpen}
-          conversation={conversation}
-          onClose={() => setEditGroupOpen(false)}
-        />
-      )}
+      {
+        isGroup && (
+          <EditGroupDialog
+            open={editGroupOpen}
+            conversation={conversation}
+            onClose={() => setEditGroupOpen(false)}
+          />
+        )
+      }
     </>
   );
 }

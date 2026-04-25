@@ -34,13 +34,6 @@ function getOtherParty(conv: Conversation, currentUserId: string): ConversationP
   return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 function getConversationAvatartUrl(conv: Conversation, currentUserId: string): string | null {
   if (conv.type === 'group') return conv.avatar?? null;
@@ -76,7 +69,6 @@ export default function ConversationItem({ conversation, currentUserId, active }
   const router = useRouter();
   const displayName = getDisplayName(conversation, currentUserId);
   const otherUserId = getOtherParty(conversation, currentUserId)?.user.id ?? null;
-  const initials = getInitials(displayName);
   const avatarUrl = getConversationAvatartUrl(conversation, currentUserId);
 
   return (
@@ -97,21 +89,26 @@ export default function ConversationItem({ conversation, currentUserId, active }
           <Box sx={{ position: 'relative', display: 'inline-block' }}>
 
             {conversation.type === 'group' ? (
-              <Avatar
-                sx={{
-                  width: 36,
-                  height: 36,
-                  bgcolor: 'primary.main',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                }}
-              >
-                {conversation.type === 'group' ? (
+              conversation.avatar ? (
+                <UserAvatar
+                  username={conversation.name ?? 'Group conversation'}
+                  avatarUrl={conversation.avatar}
+                  size={36}
+                  fontSize={14}
+                />
+              ) : (
+                <Avatar
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    bgcolor: 'primary.main',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                  }}
+                >
                   <GroupOutlined fontSize="small" />
-                ) : (
-                  initials
-                )}
-              </Avatar>
+                </Avatar>
+              )
             ) : conversation.type === 'direct' ? (
               <UserAvatar
                 username={displayName}
