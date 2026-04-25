@@ -28,6 +28,9 @@ export const inviteParticipants = (conversationId: string, participantIds: strin
 export const leaveConversation = (conversationId: string): Promise<void> =>
   api.delete(`/conversations/${conversationId}/participants/me`).then(() => undefined);
 
+export const deleteConversation = (conversationId: string): Promise<void> =>
+  api.delete(`/conversations/${conversationId}`).then(() => undefined);
+
 export const removeParticipant = (conversationId: string, userId: string): Promise<void> =>
   api.delete(`/conversations/${conversationId}/participants/${userId}`).then(() => undefined);
 

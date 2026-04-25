@@ -16,10 +16,11 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import MoreVertOutlined from '@mui/icons-material/MoreVertOutlined';
+import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
-import { leaveConversation } from '@/lib/api/chat.api';
+import { leaveConversation, deleteConversation } from '@/lib/api/chat.api';
 import type { Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
 import type { User } from '@/lib/api/users.api';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
@@ -100,6 +101,8 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [leaveWarningOpen, setLeaveWarningOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editGroupOpen, setEditGroupOpen] = useState(false);
 
@@ -112,6 +115,20 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
   const initials = getInitials(displayName);
   const avatarUrl = getConversationAvatartUrl(conversation, currentUser.id);
 
+
+  async function doDelete() {
+    setDeleting(true);
+    setDeleteConfirmOpen(false);
+    try {
+      await deleteConversation(conversation.id);
+      removeConversation(conversation.id);
+      router.push('/chat');
+    } catch {
+      setError('Failed to delete conversation.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function doLeave() {
     setLeaveWarningOpen(false);
@@ -203,11 +220,19 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
           </Tooltip>
         )}
 
-        <Tooltip title="Options">
-          <IconButton size="small" onClick={(e) => setAnchorEl(e.currentTarget)}>
-            <MoreVertOutlined fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        {!isGroup ? (
+          <Tooltip title="Delete conversation">
+            <IconButton size="small" onClick={() => setDeleteConfirmOpen(true)} disabled={deleting}>
+              <DeleteOutlineOutlined fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        ) : (
+          <Tooltip title="Options">
+            <IconButton size="small" onClick={(e) => setAnchorEl(e.currentTarget)}>
+              <MoreVertOutlined fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
 
       <Menu
@@ -232,6 +257,24 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
           </MenuItem>
         )}
       </Menu>
+
+      {/* DM delete confirmation */}
+      <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Delete conversation?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            This conversation will be removed from your view. The other person will still have access to the chat history.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setDeleteConfirmOpen(false)} color="inherit" variant="outlined" size="small">
+            Cancel
+          </Button>
+          <Button onClick={doDelete} color="error" variant="contained" size="small" disableElevation>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Owner leave warning */}
       <Dialog open={leaveWarningOpen} onClose={() => setLeaveWarningOpen(false)} maxWidth="xs" fullWidth>

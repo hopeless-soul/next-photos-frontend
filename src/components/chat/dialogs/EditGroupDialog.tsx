@@ -8,7 +8,9 @@ import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Box from '@mui/material/Box';
+import Avatar from '@mui/material/Avatar';
 import CircularProgress from '@mui/material/CircularProgress';
+import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import { useChatStore } from '@/store/chat.store';
 import { updateConversation } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
@@ -25,12 +27,14 @@ export default function EditGroupDialog({ open, conversation, onClose }: Props) 
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [avatar, setAvatar] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
       setName(conversation.name ?? '');
       setDescription(conversation.description ?? '');
+      setAvatar(conversation.avatar ?? '');
     }
   }, [open, conversation]);
 
@@ -46,6 +50,7 @@ export default function EditGroupDialog({ open, conversation, onClose }: Props) 
       const updated = await updateConversation(conversation.id, {
         name: trimmedName,
         description: description.trim() || undefined,
+        avatar: avatar.trim() || undefined,
       });
       upsertConversation(updated);
       handleClose();
@@ -58,13 +63,30 @@ export default function EditGroupDialog({ open, conversation, onClose }: Props) 
 
   const hasChanges =
     name.trim() !== (conversation.name ?? '') ||
-    description.trim() !== (conversation.description ?? '');
+    description.trim() !== (conversation.description ?? '') ||
+    avatar.trim() !== (conversation.avatar ?? '');
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ fontWeight: 700 }}>Edit Group</DialogTitle>
       <DialogContent sx={{ pt: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Avatar
+              src={avatar.trim() || undefined}
+              sx={{ width: 56, height: 56, bgcolor: 'primary.main', flexShrink: 0 }}
+            >
+              <GroupOutlined />
+            </Avatar>
+            <TextField
+              label="Avatar URL (optional)"
+              size="small"
+              fullWidth
+              value={avatar}
+              onChange={(e) => setAvatar(e.target.value)}
+              placeholder="https://…"
+            />
+          </Box>
           <TextField
             label="Group name"
             size="small"
