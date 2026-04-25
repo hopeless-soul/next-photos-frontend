@@ -60,7 +60,7 @@ export default function AdminPhotoEditPage() {
     // ── mutations ─────────────────────────────────────────────────────────────
 
     const updatePhoto = useMutation({
-        mutationFn: (data: any) => photosApi.update(photoId, data),
+        mutationFn: (data: any) => photosApi.update(id, data),
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['photos', photoId] });
             qc.invalidateQueries({ queryKey: ['photos', 'admin'] });
