@@ -64,8 +64,6 @@ export default function PublicProfilePage() {
             upsertConversation(conv);
             getSocket()?.emit('conversation:join', { conversationId: conv.id });
             router.push(`/chat/${conv.id}`);
-        } catch {
-            // ignore
         } finally {
             setMessaging(false);
         }
@@ -123,11 +121,12 @@ export default function PublicProfilePage() {
                             {currentUserId && currentUserId !== user.id && (
                                 <Button
                                     size="small"
-                                    variant="outlined"
+                                    variant="contained"
+                                    disableElevation
                                     startIcon={messaging ? <CircularProgress size={14} /> : <ChatBubbleOutlineOutlined fontSize="small" />}
                                     onClick={handleMessage}
                                     disabled={messaging}
-                                    sx={{ ml: 'auto' }}
+                                    sx={{ ml: 'auto', textTransform: 'none', borderRadius: 2 }}
                                 >
                                     Message
                                 </Button>

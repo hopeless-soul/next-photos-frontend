@@ -7,7 +7,7 @@ import {
 import {
     PersonOutlined, AdminPanelSettingsOutlined,
     SettingsOutlined, LogoutOutlined,
-    SecurityOutlined,
+    SecurityOutlined, SearchOutlined,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import NextLink from 'next/link';
@@ -59,6 +59,9 @@ export default function Navbar() {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {isLoggedIn() ? (
                         <>
+                            <IconButton component={NextLink} href="/search" size="small" aria-label="Search users">
+                                <SearchOutlined fontSize="small" />
+                            </IconButton>
                             <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} size="small">
                                 <Avatar
                                     src={me?.avatarUrl ?? undefined}

@@ -13,6 +13,7 @@ export interface User {
     updatedAt: string;
     deletedAt: string | null;
     version: number;
+    postCount?: number;
 }
 
 export interface QueryUserParams {
