@@ -37,6 +37,9 @@ export function useDebouncedSearch<T>(
   const [results, setResults] = useState<T[]>([]);
   const [searching, setSearching] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Keep latest searchFn in a ref so inline callers don't change runSearch identity each render.
+  const searchFnRef = useRef(searchFn);
+  searchFnRef.current = searchFn;
 
   const runSearch = useCallback(
     (query: string) => {
@@ -45,14 +48,14 @@ export function useDebouncedSearch<T>(
       }
 
       if (query.length < minLength) {
-        setResults([]);
+        setResults((prev) => (prev.length ? [] : prev));
         return;
       }
 
       debounceRef.current = setTimeout(async () => {
         setSearching(true);
         try {
-          const searchResults = await searchFn(query);
+          const searchResults = await searchFnRef.current(query);
           setResults(searchResults);
         } catch {
           setResults([]);
@@ -61,7 +64,7 @@ export function useDebouncedSearch<T>(
         }
       }, debounceMs);
     },
-    [searchFn, debounceMs, minLength]
+    [debounceMs, minLength]
   );
 
   const clearResults = useCallback(() => {
