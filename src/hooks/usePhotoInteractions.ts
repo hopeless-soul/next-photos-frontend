@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 import { likesApi } from '@/lib/api/likes.api';
 import { bookmarksApi } from '@/lib/api/bookmarks.api';
 
@@ -21,9 +21,9 @@ interface UsePhotoInteractionsResult {
   /** Toggle bookmark status - optimistic update */
   toggleBookmark: () => void;
   /** Like mutation object for advanced usage */
-  likeMutation: ReturnType<typeof useMutation>;
+  likeMutation: UseMutationResult<unknown, Error, boolean, unknown>;
   /** Bookmark mutation object for advanced usage */
-  bookmarkMutation: ReturnType<typeof useMutation>;
+  bookmarkMutation: UseMutationResult<unknown, Error, boolean, unknown>;
 }
 
 /**
