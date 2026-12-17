@@ -1,8 +1,8 @@
 'use client';
-import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi, QueryUserParams } from '@/lib/api/users.api';
 import { useAuthStore } from '@/store/auth.store';
+import { useQuerySync } from './useQuerySync';
 
 export const useMe = () => {
     const { token, setUser } = useAuthStore();
@@ -13,9 +13,7 @@ export const useMe = () => {
         staleTime: 60_000,
     });
 
-    useEffect(() => {
-        if (query.data) setUser(query.data);
-    }, [query.data]);
+    useQuerySync(query, setUser);
 
     return query;
 };

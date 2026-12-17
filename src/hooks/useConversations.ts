@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getConversations } from '@/lib/api/chat.api';
 import { useChatStore } from '@/store/chat.store';
+import { useQuerySync } from './useQuerySync';
 
 export function useConversations() {
   const setConversations = useChatStore(s => s.setConversations);
@@ -14,9 +14,7 @@ export function useConversations() {
     staleTime: Infinity, // socket events keep the store fresh
   });
 
-  useEffect(() => {
-    if (query.data) setConversations(query.data);
-  }, [query.data, setConversations]);
+  useQuerySync(query, setConversations);
 
   return { isLoading: query.isLoading, isError: query.isError };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -17,6 +17,7 @@ import Box from '@mui/material/Box';
 import { useChatStore } from '@/store/chat.store';
 import { inviteParticipants, getConversation } from '@/lib/api/chat.api';
 import { usersApi, type User } from '@/lib/api/users.api';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import type { Conversation } from '@/lib/chat/chat.types';
 
 interface Props {
@@ -31,42 +32,26 @@ export default function InviteParticipantsDialog({ open, conversation, onClose }
 
   const [mode, setMode] = useState<'username' | 'uuid'>('username');
   const [inputValue, setInputValue] = useState('');
-  const [searchResults, setSearchResults] = useState<User[]>([]);
-  const [searching, setSearching] = useState(false);
+  const existingIds = new Set(conversation.participants.map((p) => p.userId));
+  const { results: searchResults, searching, runSearch, clearResults } = useDebouncedSearch<User>(
+    (q) => usersApi.search(q).then((users) => users.filter((u) => !existingIds.has(u.id))),
+    { minLength: 2 }
+  );
   const [selected, setSelected] = useState<User | null>(null);
 
   const [uuidInput, setUuidInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const existingIds = new Set(conversation.participants.map((p) => p.userId));
-
-  const runSearch = useCallback((q: string) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (q.length < 2) { setSearchResults([]); return; }
-    debounceRef.current = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const res = await usersApi.search(q);
-        setSearchResults(res.filter((u) => !existingIds.has(u.id)));
-      } catch {
-        setSearchResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversation.id]);
-
   useEffect(() => {
-    if (mode === 'username') runSearch(inputValue);
+    if (mode === 'username') {
+      runSearch(inputValue);
+    }
   }, [inputValue, mode, runSearch]);
 
   function handleClose() {
     setMode('username');
     setInputValue('');
-    setSearchResults([]);
+    clearResults();
     setSelected(null);
     setUuidInput('');
     onClose();
@@ -97,7 +82,7 @@ export default function InviteParticipantsDialog({ open, conversation, onClose }
           value={mode}
           exclusive
           size="small"
-          onChange={(_, v) => { if (v) { setMode(v); setSelected(null); setInputValue(''); setUuidInput(''); setSearchResults([]); } }}
+          onChange={(_, v) => { if (v) { setMode(v); setSelected(null); setInputValue(''); setUuidInput(''); clearResults(); } }}
           sx={{ alignSelf: 'flex-start' }}
         >
           <ToggleButton value="username" sx={{ fontSize: '0.7rem', py: 0.5, px: 1.5 }}>Username</ToggleButton>

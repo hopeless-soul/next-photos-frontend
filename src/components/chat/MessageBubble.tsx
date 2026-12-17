@@ -18,6 +18,7 @@ import type { Message } from '@/lib/chat/chat.types';
 import { useChatStore } from '@/store/chat.store';
 import { editMessage, deleteMessage } from '@/lib/api/chat.api';
 import UserAvatar from '../UserAvatar';
+import { AVATAR_COLORS, getAvatarColor, getInitials } from '@/lib/chat/conversation-helpers';
 
 interface Props {
   message: Message;
@@ -29,26 +30,6 @@ interface Props {
   canDeleteOthers: boolean;
   onReply: (msg: Message) => void;
   authorMap: Record<string, string>;
-}
-
-const AVATAR_COLORS = [
-  '#5C6BC0', '#42A5F5', '#26A69A', '#66BB6A',
-  '#FFA726', '#EF5350', '#AB47BC', '#26C6DA',
-  '#EC407A', '#8D6E63',
-];
-
-function getAvatarColor(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) {
-    h = name.charCodeAt(i) + ((h << 5) - h);
-  }
-  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
 }
 
 const AVATAR_SIZE = 34;

@@ -17,8 +17,9 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
 import { sendMessage, getConversations } from '@/lib/api/chat.api';
-import type { Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
+import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '@/components/UserAvatar';
+import { getOtherParty, getDisplayName } from '@/lib/chat/conversation-helpers';
 
 interface Props {
   open: boolean;
@@ -26,17 +27,6 @@ interface Props {
   photoId: string;
   photoUrl: string;
   photoTitle?: string | null;
-}
-
-function getOtherParty(conv: Conversation, currentUserId: string): ConversationParticipant | null {
-  if (conv.type !== 'direct') return null;
-  return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
-}
-
-function convDisplayName(conv: Conversation, currentUserId: string): string {
-  if (conv.type === 'group') return conv.name ?? 'Group';
-  const other = getOtherParty(conv, currentUserId);
-  return other?.user?.username ?? 'Direct message';
 }
 
 export default function SendPhotoDialog({ open, onClose, photoId, photoUrl, photoTitle }: Props) {
@@ -108,7 +98,7 @@ export default function SendPhotoDialog({ open, onClose, photoId, photoUrl, phot
             }}
           >
             {conversations.map((conv) => {
-              const name = convDisplayName(conv, currentUserId);
+              const name = getDisplayName(conv, currentUserId);
               const isSelected = selected === conv.id;
               const otherParty = getOtherParty(conv, currentUserId);
 

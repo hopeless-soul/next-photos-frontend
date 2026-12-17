@@ -14,7 +14,8 @@ import type { AppRole, Conversation, ConversationParticipant, ConversationRole }
 import UserAvatar from '@/components/UserAvatar';
 import { User } from '@/lib/api/users.api';
 import { useChatStore } from '@/store/chat.store';
-import { get } from 'http';
+import { PresenceDot } from '../PresenceDot';
+import { getDisplayName, getOtherParty, getConversationAvatarUrl } from '@/lib/chat/conversation-helpers';
 
 interface Props {
   conversation: Conversation;
@@ -22,54 +23,11 @@ interface Props {
   active: boolean;
 }
 
-function getDisplayName(conv: Conversation, currentUserId: string): string {
-  if (conv.type === 'group') return conv.name ?? 'Unnamed group';
-  if (!currentUserId) return 'Loading…';
-  const other = getOtherParty(conv, currentUserId);
-  return other?.user?.username ?? 'Unknown';
-}
-
-function getOtherParty(conv: Conversation, currentUserId: string): ConversationParticipant | null {
-  if (conv.type !== 'direct') return null;
-  return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
-}
-
-
-function getConversationAvatartUrl(conv: Conversation, currentUserId: string): string | null {
-  if (conv.type === 'group') return conv.avatar?? null;
-  const otherParty = getOtherParty(conv, currentUserId);
-  return otherParty?.user?.avatarUrl ?? null;
-}
-
-function PresenceDot({ userId }: { userId: string | null }) {
-  // Presence always offline until you wire socket/API
-  if (!userId) return null;
-
-  const { onlineUsers } = useChatStore();
-  const online = onlineUsers.has(userId ?? '');
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        bottom: 0,
-        right: 0,
-        width: 10,
-        height: 10,
-        borderRadius: '50%',
-        bgcolor: online ? 'success.main' : 'text.disabled',
-        border: '2px solid',
-        borderColor: 'background.default',
-        transition: 'background-color 0.3s',
-      }}
-    />
-  );
-}
-
 export default function ConversationItem({ conversation, currentUserId, active }: Props) {
   const router = useRouter();
   const displayName = getDisplayName(conversation, currentUserId);
   const otherUserId = getOtherParty(conversation, currentUserId)?.user.id ?? null;
-  const avatarUrl = getConversationAvatartUrl(conversation, currentUserId);
+  const avatarUrl = getConversationAvatarUrl(conversation, currentUserId);
 
   return (
     <ListItem disablePadding>

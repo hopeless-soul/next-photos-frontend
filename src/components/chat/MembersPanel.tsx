@@ -14,46 +14,16 @@ import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import StarOutlined from '@mui/icons-material/StarOutlined';
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined';
-import { useChatStore, selectOnline } from '@/store/chat.store';
+import { useChatStore } from '@/store/chat.store';
 import { removeParticipant, updateParticipantRole, getConversation } from '@/lib/api/chat.api';
 import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '../UserAvatar';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
+import { PresenceDot, PresenceStatusLabel } from './PresenceDot';
 
 interface Props {
   conversation: Conversation;
   currentUserId: string;
-}
-
-function PresenceDot({ userId, forceValue }: { userId?: string; forceValue?: boolean }) {
-  const storeOnline = useChatStore(selectOnline(userId ?? ''));
-  const online = forceValue !== undefined ? forceValue : storeOnline;
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        bottom: 0,
-        right: 0,
-        width: 10,
-        height: 10,
-        borderRadius: '50%',
-        bgcolor: online ? 'success.main' : 'text.disabled',
-        border: '2px solid',
-        borderColor: 'background.paper',
-        transition: 'background-color 0.3s',
-      }}
-    />
-  );
-}
-
-function PresenceStatusLabel({ userId, forceValue }: { userId?: string; forceValue?: boolean }) {
-  const storeOnline = useChatStore(selectOnline(userId ?? ''));
-  const online = forceValue !== undefined ? forceValue : storeOnline;
-  return (
-    <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'} sx={{ mt: -0.5 }}>
-      {online ? 'Online' : 'Offline'}
-    </Typography>
-  );
 }
 
 export default function MembersPanel({ conversation, currentUserId }: Props) {

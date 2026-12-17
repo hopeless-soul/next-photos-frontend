@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -21,6 +21,7 @@ import { useChatStore } from '@/store/chat.store';
 import { createConversation } from '@/lib/api/chat.api';
 import { usersApi } from '@/lib/api/users.api';
 import { getSocket } from '@/lib/socket/socket';
+import { useDebouncedSearch } from '@/hooks/useDebouncedSearch';
 import type { User } from '@/lib/api/users.api';
 
 interface Props {
@@ -41,8 +42,10 @@ export default function NewConversationDialog({ open, onClose, currentUserId }: 
   const [searchMode, setSearchMode] = useState<'username' | 'uuid'>('username');
   const [dmTarget, setDmTarget] = useState<User | null>(null);
   const [inputValue, setInputValue] = useState('');
-  const [searchResults, setSearchResults] = useState<User[]>([]);
-  const [searching, setSearching] = useState(false);
+  const { results: searchResults, searching, runSearch: runUsernameSearch, clearResults: clearUsernameResults } = useDebouncedSearch<User>(
+    (q) => usersApi.search(q).then((users) => users.filter((u) => u.id !== currentUserId)),
+    { minLength: 2 }
+  );
   const [uuidInput, setUuidInput] = useState('');
   const [resolvedUuidUser, setResolvedUuidUser] = useState<User | null>(null);
   const [resolvingUuid, setResolvingUuid] = useState(false);
@@ -52,41 +55,24 @@ export default function NewConversationDialog({ open, onClose, currentUserId }: 
   const [groupDesc, setGroupDesc] = useState('');
   const [groupMembers, setGroupMembers] = useState<User[]>([]);
   const [groupInputValue, setGroupInputValue] = useState('');
-  const [groupSearchResults, setGroupSearchResults] = useState<User[]>([]);
-  const [groupSearching, setGroupSearching] = useState(false);
+  const { results: groupSearchResults, searching: groupSearching, runSearch: runGroupSearch, clearResults: clearGroupResults } = useDebouncedSearch<User>(
+    (q) => usersApi.search(q).then((users) => users.filter((u) => u.id !== currentUserId)),
+    { minLength: 2 }
+  );
 
   const [submitting, setSubmitting] = useState(false);
 
-  // ── Debounced search ────────────────────────────────────────────────────────
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const searchUsers = useCallback((query: string, setter: (u: User[]) => void, loadingSetter: (b: boolean) => void) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (query.length < 2) { setter([]); return; }
-    debounceRef.current = setTimeout(async () => {
-      loadingSetter(true);
-      try {
-        const results = await usersApi.search(query);
-        setter(results.filter((u) => u.id !== currentUserId));
-      } catch {
-        setter([]);
-      } finally {
-        loadingSetter(false);
-      }
-    }, 300);
-  }, [currentUserId]);
-
   useEffect(() => {
     if (tab === 0 && searchMode === 'username') {
-      searchUsers(inputValue, setSearchResults, setSearching);
+      runUsernameSearch(inputValue);
     }
-  }, [inputValue, tab, searchMode, searchUsers]);
+  }, [inputValue, tab, searchMode, runUsernameSearch]);
 
   useEffect(() => {
     if (tab === 1) {
-      searchUsers(groupInputValue, setGroupSearchResults, setGroupSearching);
+      runGroupSearch(groupInputValue);
     }
-  }, [groupInputValue, tab, searchUsers]);
+  }, [groupInputValue, tab, runGroupSearch]);
 
   async function resolveUuid() {
     const id = uuidInput.trim();
@@ -108,14 +94,14 @@ export default function NewConversationDialog({ open, onClose, currentUserId }: 
     setSearchMode('username');
     setDmTarget(null);
     setInputValue('');
-    setSearchResults([]);
+    clearUsernameResults();
     setUuidInput('');
     setResolvedUuidUser(null);
     setGroupName('');
     setGroupDesc('');
     setGroupMembers([]);
     setGroupInputValue('');
-    setGroupSearchResults([]);
+    clearGroupResults();
   }
 
   function handleClose() {

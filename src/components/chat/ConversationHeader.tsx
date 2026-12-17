@@ -26,6 +26,8 @@ import type { User } from '@/lib/api/users.api';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
 import EditGroupDialog from './dialogs/EditGroupDialog';
 import UserAvatar from '../UserAvatar';
+import { PresenceDot } from './PresenceDot';
+import { getDisplayName, getOtherParty, getInitials, getConversationAvatarUrl } from '@/lib/chat/conversation-helpers';
 import { CompareOutlined } from '@mui/icons-material';
 
 interface Props {
@@ -35,62 +37,12 @@ interface Props {
   onToggleMessagesDisplayMode?: () => void;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
 function DmStatusLabel({ userId }: { userId: string }) {
   const online = useChatStore(selectOnline(userId));
   return (
     <Typography variant="caption" color={online ? 'success.main' : 'text.secondary'} sx={{ mt: -0.5 }}>
       {online ? 'Online' : 'Offline'}
     </Typography>
-  );
-}
-
-function getOtherParty(conv: Conversation, currentUserId: string): ConversationParticipant | null {
-  if (conv.type !== 'direct') return null;
-  return conv.participants.find((p) => p.user.id !== currentUserId) ?? null;
-}
-
-function getDisplayName(conv: Conversation, currentUserId: string): string {
-  if (conv.type === 'group') return conv.name ?? 'Unnamed group';
-  if (!currentUserId) return 'Loading…';
-  const other = getOtherParty(conv, currentUserId);
-  return other?.user?.username ?? 'Unknown';
-}
-
-function getConversationAvatartUrl(conv: Conversation, currentUserId: string): string | null {
-  if (conv.type === 'group') return conv.avatar ?? null;
-  const otherParty = getOtherParty(conv, currentUserId);
-  return otherParty?.user?.avatarUrl ?? null;
-}
-
-function PresenceDot({ userId }: { userId: string | null }) {
-  // Presence always offline until you wire socket/API
-  if (!userId) return null;
-
-  const { onlineUsers } = useChatStore();
-  const online = onlineUsers.has(userId ?? '');
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        bottom: 0,
-        right: 0,
-        width: 10,
-        height: 10,
-        borderRadius: '50%',
-        bgcolor: online ? 'success.main' : 'text.disabled',
-        border: '2px solid',
-        borderColor: 'background.default',
-        transition: 'background-color 0.3s',
-      }}
-    />
   );
 }
 
@@ -113,7 +65,7 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
   let displayName = getDisplayName(conversation, currentUser.id);
   let otherUserId: string | null = getOtherParty(conversation, currentUser.id)?.user.id ?? null;
   const initials = getInitials(displayName);
-  const avatarUrl = getConversationAvatartUrl(conversation, currentUser.id);
+  const avatarUrl = getConversationAvatarUrl(conversation, currentUser.id);
 
 
   async function doDelete() {
@@ -254,7 +206,7 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
       >
         {isAdminOrOwner && isGroup && (
           <MenuItem onClick={() => { setAnchorEl(null); setInviteOpen(true); }}>
-            Ivite peopnle
+            Invite people
           </MenuItem>
         )}
         {isAdminOrOwner && isGroup && (
