@@ -7,7 +7,7 @@ import {
 import {
     PersonOutlined, AdminPanelSettingsOutlined,
     SettingsOutlined, LogoutOutlined,
-    SecurityOutlined, SearchOutlined,
+    SecurityOutlined,
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import NextLink from 'next/link';

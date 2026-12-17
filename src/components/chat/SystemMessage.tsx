@@ -3,7 +3,6 @@
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Chip from '@mui/material/Chip';
-import Typography from '@mui/material/Typography';
 import type { Message } from '@/lib/chat/chat.types';
 
 interface Props {

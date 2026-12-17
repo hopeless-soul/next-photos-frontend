@@ -20,9 +20,7 @@ import {
     usePublishedPhotos, useArchivedPhotos, useCreatePhoto,
     useUpdatePhoto, useDeletePhoto, useMoveToArchive, useBookmarkedPhotos,
 } from '@/hooks/usePhotos';
-import { format } from 'date-fns';
 import { WarningAmberOutlined } from '@mui/icons-material';
-import { DeleteOutlined } from '@mui/icons-material';
 import PhotoPopup from '@/components/PhotoPopup';
 
 function EmptyState({ label }: { label: string }) {

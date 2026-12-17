@@ -10,10 +10,8 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import { alpha } from '@mui/material/styles';
-import type { AppRole, Conversation, ConversationParticipant, ConversationRole } from '@/lib/chat/chat.types';
+import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '@/components/UserAvatar';
-import { User } from '@/lib/api/users.api';
-import { useChatStore } from '@/store/chat.store';
 import { PresenceDot } from '../PresenceDot';
 import { getDisplayName, getOtherParty, getConversationAvatarUrl } from '@/lib/chat/conversation-helpers';
 

@@ -17,7 +17,6 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
 import { sendMessage, getConversations } from '@/lib/api/chat.api';
-import type { Conversation } from '@/lib/chat/chat.types';
 import UserAvatar from '@/components/UserAvatar';
 import { getOtherParty, getDisplayName } from '@/lib/chat/conversation-helpers';
 

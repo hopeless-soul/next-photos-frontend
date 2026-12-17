@@ -11,7 +11,6 @@ import List from '@mui/material/List';
 import Skeleton from '@mui/material/Skeleton';
 import AddCommentOutlined from '@mui/icons-material/AddCommentOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
-import ChatOutlined from '@mui/icons-material/ChatOutlined';
 import NextLink from 'next/link';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore, selectConversations } from '@/store/chat.store';
@@ -19,7 +18,7 @@ import { useConversations } from '@/hooks/useConversations';
 import ConversationItem from './ConversationItem';
 import UserAvatar from '../../UserAvatar';
 import NewConversationDialog from '../dialogs/NewConversationDialog';
-import { ArrowBackIosOutlined, ArrowBackOutlined } from '@mui/icons-material';
+import { ArrowBackIosOutlined } from '@mui/icons-material';
 
 export default function ChatSidebar() {
   const pathname = usePathname();

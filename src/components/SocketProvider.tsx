@@ -27,25 +27,19 @@ export default function SocketProvider() {
     if (!token) return;
 
     const socket = connectSocket(token);
-    console.log('[Socket] Socket object:', socket);
-    console.log('[Socket] Socket connected:', socket.connected);
 
     // ── Named handlers (required for socket.off cleanup) ────────────────────
 
     function handleConnect() {
-      console.log('[Socket] Connected');
-      console.log('[Socket] Socket ID:', socket.id);
       resetPresence();
       if (currentUserId) setUserOnline(currentUserId);
 
       socket.emit('presence:contacts', {});
-      console.log('[Socket] Emitted presence:contacts');
 
       // Retry once after 500ms in case the backend gateway wasn't ready on first emit
       setTimeout(() => {
         if (!useChatStore.getState().hasPresenceSnapshot) {
           socket.emit('presence:contacts', {});
-          console.log('[Socket] Retried presence:contacts (no snapshot yet)');
         }
       }, 500);
       
@@ -54,12 +48,7 @@ export default function SocketProvider() {
       const { conversations } = useChatStore.getState();
       conversations.forEach((c) => {
         socket.emit('conversation:join', { conversationId: c.id });
-        console.log('[Socket] Joining room:', c.id);
       });
-    }
-
-    function handleDisconnect(reason: string) {
-      console.log('[Socket] Disconnected:', reason);
     }
 
     function handleConnectError(err: { message?: string }) {
@@ -70,13 +59,6 @@ export default function SocketProvider() {
     }
 
     function handleMessageCreated(msg: Message) {
-      console.log('[Socket] message.created', {
-        conversationId: msg.conversationId,
-        messageId: msg.id,
-        authorId: msg.authorId,
-        contentPreview: msg.content?.slice(0, 50) ?? '(photo)',
-        createdAt: msg.createdAt,
-      });
       // Defensive check: only append if message has required fields
       if (!msg.conversationId) {
         console.warn('[Socket] message.created missing conversationId, skipping append');
@@ -90,13 +72,11 @@ export default function SocketProvider() {
     }
 
     function handleMessageUpdated(msg: Message) {
-      console.log('[Socket] message.updated', msg);
       updateMessage(msg.conversationId, msg);
     }
 
     // Spec payload: { messageId: string } — conversationId optional bonus field.
     function handleMessageDeleted(payload: { messageId: string; conversationId?: string }) {
-      console.log('[Socket] message.deleted', payload);
       if (payload.conversationId) {
         softDeleteMessage(payload.conversationId, payload.messageId);
       } else {
@@ -105,45 +85,37 @@ export default function SocketProvider() {
     }
 
     function handleConversationUpdated(conv: Conversation) {
-      console.log('[Socket] conversation.updated', conv);
       upsertConversation(conv);
     }
 
     function handleParticipantAdded(p: ConversationParticipant & { conversationId?: string }) {
-      console.log('[Socket] conversation.participant_added', p);
       if (p.conversationId) addParticipant(p.conversationId, p);
       setNotification({ message: `${p.user?.username ?? 'Someone'} joined the conversation.`, severity: 'info' });
     }
 
     function handleParticipantRemoved(payload: { userId: string; conversationId?: string }) {
-      console.log('[Socket] conversation.participant_removed', payload);
       if (payload.conversationId) removeParticipant(payload.conversationId, payload.userId);
       setNotification({ message: 'A participant was removed from the conversation.', severity: 'info' });
     }
 
     function handleParticipantLeft(payload: { userId: string; conversationId?: string }) {
-      console.log('[Socket] conversation.participant_left', payload);
       if (payload.conversationId) removeParticipant(payload.conversationId, payload.userId);
       setNotification({ message: 'A participant left the conversation.', severity: 'info' });
     }
 
     function handleParticipantRoleChanged(payload: { conversationId: string; userId: string; role: string }) {
-      console.log('[Socket] conversation.participant_role_changed', payload);
       updateParticipantRole(payload.conversationId, payload.userId, payload.role);
     }
 
     function handleUserOnline(payload: { userId: string }) {
-      console.log('[Socket] user.online', payload);
       setUserOnline(payload.userId);
     }
 
     function handleUserOffline(payload: { userId: string }) {
-      console.log('[Socket] user.offline', payload);
       setUserOffline(payload.userId);
     }
 
     function handlePresenceSnapshot(payload: { presenceMap: PresenceMap }) {
-      console.log('[Socket] presence:snapshot', payload);
       setPresenceSnapshot(payload.presenceMap);
     }
 
@@ -152,7 +124,6 @@ export default function SocketProvider() {
     // caught when handleConnect emits presence:contacts on reconnect.
     socket.on('presence:snapshot', handlePresenceSnapshot);
     socket.on('connect', handleConnect);
-    socket.on('disconnect', handleDisconnect);
     socket.on('connect_error', handleConnectError);
     socket.on('message.created', handleMessageCreated);
     socket.on('message.updated', handleMessageUpdated);
@@ -173,7 +144,6 @@ export default function SocketProvider() {
 
     return () => {
       socket.off('connect', handleConnect);
-      socket.off('disconnect', handleDisconnect);
       socket.off('connect_error', handleConnectError);
       socket.off('message.created', handleMessageCreated);
       socket.off('message.updated', handleMessageUpdated);

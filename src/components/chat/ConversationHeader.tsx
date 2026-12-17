@@ -21,7 +21,7 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import { useChatStore, selectOnline } from '@/store/chat.store';
 import { leaveConversation, deleteConversation } from '@/lib/api/chat.api';
-import type { Conversation, ConversationParticipant } from '@/lib/chat/chat.types';
+import type { Conversation } from '@/lib/chat/chat.types';
 import type { User } from '@/lib/api/users.api';
 import InviteParticipantsDialog from './dialogs/InviteParticipantsDialog';
 import EditGroupDialog from './dialogs/EditGroupDialog';
@@ -62,8 +62,8 @@ export default function ConversationHeader({ conversation, currentUser, onToggle
   const isAdminOrOwner = myRole === 'OWNER' || myRole === 'ADMIN';
   const isGroup = conversation.type === 'group';
 
-  let displayName = getDisplayName(conversation, currentUser.id);
-  let otherUserId: string | null = getOtherParty(conversation, currentUser.id)?.user.id ?? null;
+  const displayName = getDisplayName(conversation, currentUser.id);
+  const otherUserId: string | null = getOtherParty(conversation, currentUser.id)?.user.id ?? null;
   const initials = getInitials(displayName);
   const avatarUrl = getConversationAvatarUrl(conversation, currentUser.id);
 

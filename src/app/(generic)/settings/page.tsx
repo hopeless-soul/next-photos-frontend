@@ -12,7 +12,6 @@ import { useState } from 'react';
 import { LockOutlined, PersonOutlined, ImageOutlined } from '@mui/icons-material';
 import { useMe } from '@/hooks/useUsers';
 
-const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|svg|avif|bmp|ico)(\?.*)?$/i;
 
 function Section({
     title, icon, children,

@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import Avatar from '@mui/material/Avatar';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
@@ -18,7 +17,7 @@ import type { Message } from '@/lib/chat/chat.types';
 import { useChatStore } from '@/store/chat.store';
 import { editMessage, deleteMessage } from '@/lib/api/chat.api';
 import UserAvatar from '../UserAvatar';
-import { AVATAR_COLORS, getAvatarColor, getInitials } from '@/lib/chat/conversation-helpers';
+import { getAvatarColor } from '@/lib/chat/conversation-helpers';
 
 interface Props {
   message: Message;
