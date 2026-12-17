@@ -103,6 +103,39 @@ The app is a Next.js (App Router) and TypeScript project with a dark MUI interfa
 
 <br />
 
+### Admin console
+
+Available only to accounts with the admin role. A collapsible icon sidebar switches between the dashboard, users and photos.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/ui/admin_home.png" alt="Admin dashboard" />
+      <br />
+      <sub><b>Dashboard.</b> Totals for users, photos, published and archived posts, plus a chart of posts over the last 10 days (empty here because there are no recent posts).</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/ui/admin_users.png" alt="Admin users list" />
+      <br />
+      <sub><b>Users.</b> Data grid with filters for ID, email, username, role and join date, role and status badges, and edit, deactivate, role and delete actions per row.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/ui/admin_user.png" alt="Admin user detail" />
+      <br />
+      <sub><b>User detail.</b> Edit a user's username, email, bio and password, and manage all of their posts from a paginated grid with view, publish or archive, edit and delete actions.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/ui/admin_post.png" alt="Admin photo detail" />
+      <br />
+      <sub><b>Photo detail.</b> Image preview, an edit form for title, description and URL with a published toggle, and details such as author, created date and status.</sub>
+    </td>
+  </tr>
+</table>
+
+<br />
+
 ## Key Features
 
 | Area | What you can do |
